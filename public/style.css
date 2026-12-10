@@ -1899,6 +1899,132 @@ footer,
     .title-banner-copy h1 { font-size: clamp(28px, 9vw, 34px); }
 }
 
+/* Playful creator greeting tucked beside the brand mark. */
+.logo { overflow: visible; }
+.logo-word { color: var(--white); line-height: 1; text-decoration: none; }
+.logo-pop-anchor { position: relative; display: inline-flex; flex: none; }
+.logo-mark.logo-pop-trigger {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.logo-mark.logo-pop-trigger:hover,
+.logo-pop-anchor.greeting-open .logo-mark.logo-pop-trigger {
+    transform: translateY(-2px) rotateY(-10deg) rotateZ(-3deg);
+    box-shadow: 0 0 0 5px rgba(226, 53, 78, .22), 0 7px 18px rgba(226, 53, 78, .26);
+}
+.brand-popover[hidden] { display: none; }
+.brand-popover {
+    position: absolute;
+    z-index: 1200;
+    top: 50%;
+    left: calc(100% + 14px);
+    display: flex;
+    width: min(328px, calc(100vw - 96px));
+    min-height: 142px;
+    align-items: center;
+    gap: 15px;
+    padding: 19px 22px 18px 17px;
+    overflow: visible;
+    transform: translateY(-50%) perspective(900px) rotateY(-8deg) scale(.92);
+    transform-origin: left center;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 5% 0%, rgba(226, 53, 78, .28), transparent 54%), linear-gradient(145deg, #24212b, #101015 68%);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .58), 0 0 0 1px rgba(226, 53, 78, .12), inset 0 1px rgba(255, 255, 255, .12);
+    color: #fff;
+    animation: brand-card-pop .42s cubic-bezier(.18, .85, .25, 1.25) forwards;
+    isolation: isolate;
+}
+.brand-popover::before {
+    position: absolute;
+    top: 50%;
+    left: -7px;
+    width: 13px;
+    height: 13px;
+    transform: translateY(-50%) rotate(45deg);
+    border-bottom: 1px solid rgba(255, 255, 255, .18);
+    border-left: 1px solid rgba(255, 255, 255, .18);
+    background: #211d27;
+    content: "";
+}
+.brand-pop-art {
+    position: relative;
+    display: grid;
+    width: 76px;
+    height: 76px;
+    flex: none;
+    place-items: center;
+    border: 2px solid rgba(255, 255, 255, .78);
+    border-radius: 50%;
+    background: #25141b;
+    box-shadow: 0 0 0 5px rgba(226, 53, 78, .17), 0 8px 24px rgba(0, 0, 0, .4);
+    animation: brand-avatar-bob 1.8s ease-in-out .4s infinite;
+}
+.brand-pop-art img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: center 24%; }
+.brand-pop-art > i {
+    position: absolute;
+    top: -9px;
+    right: -7px;
+    color: #ffd36a;
+    font-size: 22px;
+    font-style: normal;
+    text-shadow: 0 0 14px rgba(255, 211, 106, .8);
+    animation: brand-sparkle 1.2s ease-in-out infinite alternate;
+}
+.brand-pop-copy { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; }
+.brand-pop-kicker { color: #ffb7c3; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+.brand-pop-copy > strong { font-size: 22px; font-weight: 850; letter-spacing: -.6px; line-height: 1.18; }
+.brand-pop-message { color: #dedbe3; font-size: 11px; line-height: 1.4; }
+.brand-pop-signoff { margin-top: 2px; color: #ffd36a; font-size: 11px; font-weight: 700; }
+.brand-pop-close {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    display: grid;
+    width: 25px;
+    height: 25px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font-size: 19px;
+    line-height: 1;
+}
+.brand-pop-close:hover { background: var(--primary); }
+.logo-pop-trigger:focus-visible,
+.brand-pop-close:focus-visible { outline: 2px solid #ffd36a; outline-offset: 3px; }
+@keyframes brand-card-pop {
+    0% { opacity: 0; transform: translateY(-50%) perspective(900px) rotateY(-24deg) scale(.72); }
+    72% { opacity: 1; transform: translateY(-50%) perspective(900px) rotateY(4deg) scale(1.025); }
+    100% { opacity: 1; transform: translateY(-50%) perspective(900px) rotateY(0) scale(1); }
+}
+@keyframes brand-avatar-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+@keyframes brand-sparkle { from { transform: scale(.82) rotate(-12deg); } to { transform: scale(1.12) rotate(12deg); } }
+@media (max-width: 600px) {
+    .brand-popover {
+        top: calc(100% + 13px);
+        left: 0;
+        width: min(328px, calc(100vw - 24px));
+        min-height: 132px;
+        transform-origin: top left;
+        animation-name: brand-card-pop-mobile;
+    }
+    .brand-popover::before { top: -7px; left: 14px; transform: rotate(135deg); }
+    @keyframes brand-card-pop-mobile {
+        0% { opacity: 0; transform: perspective(900px) rotateX(-14deg) scale(.88); }
+        75% { opacity: 1; transform: perspective(900px) rotateX(3deg) scale(1.02); }
+        100% { opacity: 1; transform: perspective(900px) rotateX(0) scale(1); }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .logo-mark.logo-pop-trigger, .brand-pop-art, .brand-pop-art > i { transition: none; animation: none; }
+    .brand-popover, .brand-popover[hidden] { animation: none; }
+}
+
 /* Trailer players keep their 16:9 shape and can expand to the full viewport. */
 .modal-video { overflow: hidden; }
 .modal-video iframe { display: block; }

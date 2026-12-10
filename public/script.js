@@ -31,6 +31,45 @@ function licensedServiceURL(value) {
   } catch { return ''; }
 }
 
+function setupBrandGreetings() {
+  const popAnchors = [...document.querySelectorAll('.logo-pop-anchor')];
+  const closeGreeting = (anchor, returnFocus = false) => {
+    clearTimeout(anchor.greetingTimer);
+    anchor.classList.remove('greeting-open');
+    anchor.querySelector('.brand-popover').hidden = true;
+    anchor.querySelector('.logo-pop-trigger').setAttribute('aria-expanded', 'false');
+    if (returnFocus) anchor.querySelector('.logo-pop-trigger').focus();
+  };
+
+  for (const anchor of popAnchors) {
+    const trigger = anchor.querySelector('.logo-pop-trigger');
+    const popover = anchor.querySelector('.brand-popover');
+    trigger.addEventListener('click', () => {
+      for (const other of popAnchors) if (other !== anchor) closeGreeting(other);
+      clearTimeout(anchor.greetingTimer);
+      const shouldOpen = popover.hidden;
+      anchor.classList.toggle('greeting-open', shouldOpen);
+      popover.hidden = !shouldOpen;
+      trigger.setAttribute('aria-expanded', String(shouldOpen));
+      if (shouldOpen) anchor.greetingTimer = setTimeout(() => closeGreeting(anchor), 3600);
+    });
+    anchor.querySelector('.brand-pop-close').addEventListener('click', () => closeGreeting(anchor, true));
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      const openAnchor = popAnchors.find((anchor) => !anchor.querySelector('.brand-popover').hidden);
+      if (openAnchor) closeGreeting(openAnchor, true);
+    }
+  });
+  document.addEventListener('pointerdown', (event) => {
+    for (const anchor of popAnchors) {
+      if (!anchor.contains(event.target) && !anchor.querySelector('.brand-popover').hidden) closeGreeting(anchor);
+    }
+  });
+}
+setupBrandGreetings();
+
 function createMovieCard(movie) {
   const isSeries = movie.media_type === 'tv' || Boolean(movie.first_air_date);
   const title = movie.title || movie.name || 'Untitled';
