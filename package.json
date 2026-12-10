@@ -1,0 +1,12 @@
+{
+  "name": "cinevault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A movie discovery site with rotating movie art, trailers, search, and a personal watchlist.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

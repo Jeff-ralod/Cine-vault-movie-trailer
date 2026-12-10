@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="CineVault - Discover movies and series, browse episode guides, and find licensed streaming options."
+    >
+
+    <link rel="icon" type="image/svg+xml" href="/images/cinevault-favicon.svg">
+
+    <title>CineVault | Discover Your Next Movie</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+
+        <nav class="navbar">
+
+            <a href="#hero" class="logo" aria-label="CineVault home">
+                <span class="logo-mark"><img src="/images/cinevault-founder.jpeg" alt="" /><i aria-hidden="true">▶</i></span>
+                <span class="logo-word">Cine<span>Vault</span></span>
+            </a>
+
+            <ul class="glass-nav">
+                <a href="#hero" class="nav-link active">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Home</span>
+                </a>
+
+                <a href="#trending" class="nav-link">
+                    <i class="fa-solid fa-film"></i>
+                    <span>Movies</span>
+                </a>
+
+                <a href="#popular" class="nav-link">
+                    <i class="fa-solid fa-tv"></i>
+                    <span>Popular</span>
+                </a>
+
+                <a href="#series" class="nav-link">
+                    <i class="fa-solid fa-clapperboard"></i>
+                    <span>Series</span>
+                </a>
+
+                <a href="#genres" class="nav-link">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>Genres</span>
+                </a>
+
+                <a href="#watchlist" class="nav-link">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span>Watchlist</span>
+                </a>
+            </ul>
+
+            <div class="nav-actions">
+                <select id="search-type" class="search-type" aria-label="Search category">
+                    <option value="movie">Movies</option>
+                    <option value="tv">Series</option>
+                </select>
+                <input
+                    id="search-input"
+                    class="search-input open"
+                    type="text"
+                    placeholder="Search movies or series..."
+                    autocomplete="off"
+                >
+                <button class="search-button" id="search-button" type="button">
+                    Search
+                </button>
+                <button class="account-open-button" id="account-open-button" type="button">Sign in</button>
+            </div>
+
+        </nav>
+
+    </header>
+
+
+    <main>
+
+        <!-- ==================== HERO ==================== -->
+        <section class="hero" id="hero">
+
+            <div class="hero-overlay"></div>
+
+            <div class="hero-content">
+
+                <p class="hero-label">
+                    FEATURED MOVIE
+                </p>
+
+                <h1 class="hero-title" id="hero-title">
+                    Loading something great...
+                </h1>
+
+                <p class="hero-description" id="hero-description">
+                    Fetching current releases, upcoming films, and this week’s trending movies.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <button class="primary-button" id="hero-play-button" type="button">
+                        Watch Trailer
+                    </button>
+
+                    <button class="secondary-button" id="hero-info-button" type="button">
+                        More Info
+                    </button>
+
+                </div>
+
+                <div class="carousel-controls">
+
+                    <button class="previous-button" id="hero-prev" type="button" aria-label="Previous movie">
+                        &#10094;
+                    </button>
+
+                    <div class="carousel-indicators" id="hero-indicators"></div>
+
+                    <button class="next-button" id="hero-next" type="button" aria-label="Next movie">
+                        &#10095;
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="movie-section" id="series">
+            <div class="section-heading">
+                <div>
+                    <p class="section-label">SERIES TO GET INTO</p>
+                    <h2>Popular Series</h2>
+                </div>
+            </div>
+            <div class="movie-grid" id="series-grid"></div>
+        </section>
+
+
+        <!-- ==================== TRENDING ==================== -->
+        <section class="movie-section" id="trending">
+
+            <div class="section-heading">
+                <h2>Trending This Week</h2>
+            </div>
+
+            <div class="carousel">
+
+                <button class="carousel-button previous" aria-label="Previous movies" data-scroll="trending-window">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+
+                <div class="movie-window" id="trending-window">
+                    <div class="movie-grid" id="trending-grid">
+                        <!-- JS fills this with real movies from TMDB -->
+                    </div>
+                </div>
+
+                <button class="carousel-button next" aria-label="Next movies" data-scroll="trending-window">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================== POPULAR ==================== -->
+        <section class="movie-section" id="popular">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="section-label">
+                        AUDIENCE FAVORITES
+                    </p>
+
+                    <h2>
+                        Popular Movies
+                    </h2>
+                </div>
+
+                <button class="view-all-button" type="button">
+                    View All
+                </button>
+
+            </div>
+
+            <div class="movie-grid" id="popular-grid">
+                <!-- JS fills this with real movies from TMDB -->
+            </div>
+
+        </section>
+
+        <div id="collection-shelves" aria-live="polite"></div>
+
+        <section class="movie-section most-trending-section" id="most-trending">
+            <div class="section-heading">
+                <div>
+                    <p class="section-label">KEEP EXPLORING</p>
+                    <h2>Most Trending</h2>
+                </div>
+                <span class="section-hint">More titles load as you scroll</span>
+            </div>
+            <div class="movie-grid trending-feed" id="most-trending-grid"></div>
+            <div class="feed-sentinel" id="trending-sentinel" aria-hidden="true"></div>
+            <p class="results-state" id="trending-feed-status" aria-live="polite"></p>
+        </section>
+
+
+        <!-- ==================== GENRES ==================== -->
+        <section class="genres-section" id="genres">
+
+            <div class="section-heading centered-heading">
+
+                <div>
+                    <p class="section-label">
+                        FIND YOUR VIBE
+                    </p>
+
+                    <h2>
+                        Browse by Genre
+                    </h2>
+                </div>
+
+            </div>
+
+            <div class="genre-grid" id="genre-grid">
+                <!-- JS fills this with genres from TMDB -->
+            </div>
+
+        </section>
+
+
+        <!-- ==================== GENRE RESULTS ==================== -->
+        <section class="movie-section" id="genre-results" hidden>
+
+            <div class="section-heading">
+                <h2 id="genre-results-title">Genre</h2>
+            </div>
+
+            <div class="movie-grid" id="genre-results-grid"></div>
+
+        </section>
+
+
+        <!-- ==================== WATCHLIST ==================== -->
+        <section class="movie-section watchlist-section" id="watchlist">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="section-label">
+                        YOUR COLLECTION
+                    </p>
+
+                    <h2>
+                        My Watchlist
+                    </h2>
+                </div>
+
+            </div>
+
+            <div class="movie-grid" id="watchlist-grid" hidden></div>
+
+            <div class="watchlist-empty" id="watchlist-empty">
+
+                <div class="empty-icon">
+                    ♡
+                </div>
+
+                <h3>
+                    Your watchlist is empty
+                </h3>
+
+                <p>
+                    Save movies you want to watch later and find them
+                    all in one place.
+                </p>
+
+                <button class="primary-button" type="button" onclick="document.getElementById('trending').scrollIntoView({behavior:'smooth'})">
+                    Discover Movies
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================== WHY CINEVAULT ==================== -->
+        <section class="features-section" id="about">
+
+            <div class="section-heading centered-heading">
+
+                <div>
+                    <p class="section-label">
+                        WHY CINEVAULT
+                    </p>
+
+                    <h2>
+                        Everything You Need to Find a Great Movie
+                    </h2>
+                </div>
+
+            </div>
+
+            <div class="feature-grid">
+
+                <article class="feature-card">
+                    <div class="feature-icon">🔎</div>
+                    <h3>Discover</h3>
+                    <p>Explore movies across different genres and discover something new to watch.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon">⭐</div>
+                    <h3>Compare</h3>
+                    <p>Explore ratings, genres, release dates and other useful movie information.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon">♡</div>
+                    <h3>Save</h3>
+                    <p>Keep track of movies you want to watch with your personal watchlist.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ==================== TRAILER MODAL ==================== -->
+    <div class="account-backdrop" id="account-backdrop" hidden>
+        <section class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-dialog-title">
+            <button class="modal-close" id="account-close" type="button" aria-label="Close account dialog">&times;</button>
+            <h2 id="account-dialog-title">Sign in to CineVault</h2>
+            <p class="account-status" id="account-status" aria-live="polite">Accounts are optional. Browse without signing in.</p>
+            <form id="account-form">
+                <label for="account-email">Email</label>
+                <input id="account-email" type="email" autocomplete="email" required>
+                <label for="account-password">Password</label>
+                <input id="account-password" type="password" autocomplete="current-password" minlength="8" required>
+                <label class="account-optin" id="signup-digest-field"><input id="signup-digest" type="checkbox"> Email me the weekly new and upcoming movie digest</label>
+                <p class="account-email-note" id="signup-email-note">Optional. You can unsubscribe from any digest email.</p>
+                <button class="primary-button account-submit" id="account-submit" type="submit">Sign in</button>
+            </form>
+            <button class="account-mode-toggle" id="account-mode-toggle" type="button">New here? Create an account</button>
+            <div class="account-signed-in" id="account-signed-in" hidden>
+                <p id="account-welcome"></p>
+                <p class="account-role-badge" id="account-role-badge" hidden>Site owner</p>
+                <label class="account-optin"><input id="account-digest" type="checkbox"> Email me the weekly new and upcoming movie digest</label>
+                <button class="secondary-button" id="account-save-preferences" type="button">Save email preference</button>
+                <div class="account-admin-panel" id="account-admin-panel" hidden>
+                    <h3>Owner dashboard</h3>
+                    <button class="secondary-button" id="account-load-admin" type="button">Load account overview</button>
+                    <p id="account-admin-stats" aria-live="polite"></p>
+                </div>
+                <button class="account-signout" id="account-signout" type="button">Sign out</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ==================== TRAILER MODAL ==================== -->
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+            <button class="modal-close" id="modal-close" type="button" aria-label="Close">
+                &times;
+            </button>
+
+            <div class="modal-video" id="modal-video">
+                <!-- JS injects the YouTube trailer iframe here -->
+            </div>
+
+            <div class="modal-details">
+                <h3 id="modal-title">Movie title</h3>
+                <div class="movie-meta" id="modal-meta"></div>
+                <p id="modal-overview"></p>
+
+                <section class="watch-availability" id="watch-availability" hidden aria-live="polite">
+                    <h4>Where to watch in Kenya</h4>
+                    <div class="provider-list" id="provider-list"></div>
+                    <p class="availability-note">Availability data by <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a> via TMDB.</p>
+                </section>
+
+                <section id="episode-guide" class="episode-guide" hidden>
+                    <div class="episode-heading">
+                        <h4>Episode guide</h4>
+                        <label for="season-select">Season</label>
+                        <select id="season-select" class="season-select"></select>
+                    </div>
+                    <div id="episode-list" class="episode-list"></div>
+                    <p class="availability-note">Use the official service link or check regional options in JustWatch. Playback and offline downloads happen on the provider’s site or app and may require a subscription.</p>
+                </section>
+
+                <div class="modal-actions">
+                    <button class="secondary-button" id="modal-watchlist-button" type="button">
+                        <i class="fa-regular fa-bookmark"></i> Add to Watchlist
+                    </button>
+                    <a class="secondary-button official-stream-link" id="official-stream-link" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+                    <a class="primary-button streaming-link" id="streaming-link" href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">Streaming options ↗</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+
+        <div class="footer-content">
+
+            <div class="footer-brand">
+
+                <a href="#hero" class="logo" aria-label="CineVault home">
+                    <span class="logo-mark"><img src="/images/cinevault-founder.jpeg" alt="" /><i aria-hidden="true">▶</i></span>
+                    <span class="logo-word">Cine<span>Vault</span></span>
+                </a>
+
+                <p>
+                    Discover stories worth watching.
+                </p>
+
+            </div>
+
+
+            <div class="footer-links">
+
+                <a href="#hero">Home</a>
+                <a href="#trending">Trending</a>
+                <a href="#popular">Popular movies</a>
+                <a href="#series">Series</a>
+                <a href="#genres">Genres</a>
+                <a href="#watchlist">Watchlist</a>
+
+            </div>
+
+        </div>
+
+
+        <div class="footer-bottom">
+
+            <div class="tmdb-attribution" aria-label="TMDB attribution">
+                <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database (TMDB)">
+                    <img src="/images/tmdb-logo.svg" alt="TMDB logo" width="48" height="35" />
+                </a>
+                <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+            </div>
+
+            <p>
+                Movie data and images by TMDB. Series and episode data from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze (CC BY-SA)</a>. Trailers courtesy of YouTube. Streaming availability data by JustWatch via TMDB.
+            </p>
+
+        </div>
+
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

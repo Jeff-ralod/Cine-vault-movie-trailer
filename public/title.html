@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090d">
+  <title>Title details | CineVault</title>
+  <link rel="icon" href="/images/cinevault-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="title-page-body">
+  <header class="title-page-nav">
+    <a href="/index.html" class="logo" aria-label="CineVault home">
+      <span class="logo-mark"><img src="/images/cinevault-founder.jpeg" alt=""><i aria-hidden="true">▶</i></span>
+      <span class="logo-word">Cine<span>Vault</span></span>
+    </a>
+    <a class="secondary-button" id="title-back-link" href="/index.html#series">Back to CineVault</a>
+  </header>
+
+  <main class="title-page" id="title-page" aria-live="polite">
+    <p class="results-state">Loading title details…</p>
+  </main>
+
+  <footer class="title-page-footer">
+    <img src="/images/tmdb-logo.svg" alt="TMDB logo" width="42" height="31">
+    <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+
+  <div class="trailer-backdrop" id="trailer-backdrop" hidden>
+    <section class="trailer-dialog" role="dialog" aria-modal="true" aria-labelledby="trailer-title">
+      <button type="button" class="modal-close" id="trailer-close" aria-label="Close trailer">&times;</button>
+      <h2 id="trailer-title">Trailer</h2>
+      <div class="trailer-frame" id="trailer-frame"></div>
+    </section>
+  </div>
+  <script src="/title.js" defer></script>
+</body>
+</html>
