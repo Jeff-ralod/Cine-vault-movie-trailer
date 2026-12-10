@@ -7,6 +7,8 @@ const root = document.getElementById('title-page');
 const trailerBackdrop = document.getElementById('trailer-backdrop');
 const trailerFrame = document.getElementById('trailer-frame');
 const trailerTitle = document.getElementById('trailer-title');
+const trailerDialog = trailerBackdrop.querySelector('.trailer-dialog');
+const trailerExpand = document.getElementById('trailer-expand');
 
 function escapeHtml(value = '') {
   const node = document.createElement('span'); node.textContent = value;
@@ -26,15 +28,15 @@ function findVideo(videos = []) {
   return videos.find((item) => item.type === 'Trailer' && ['YouTube', 'Vimeo'].includes(item.site))
     || videos.find((item) => ['YouTube', 'Vimeo'].includes(item.site));
 }
-function showTrailer(title, video, searchQuery = title) {
-  trailerTitle.textContent = `${title} trailer`;
+function showTrailer(title, video, searchQuery = title, sourceLabel = 'trailer') {
+  trailerTitle.textContent = sourceLabel === 'trailer' ? `${title} trailer` : `${title} · ${sourceLabel}`;
   trailerFrame.replaceChildren();
   if (video?.key && /^[\w-]{6,}$/.test(video.key)) {
     const frame = document.createElement('iframe');
     frame.src = video.site === 'Vimeo'
       ? `https://player.vimeo.com/video/${encodeURIComponent(video.key)}?autoplay=1`
       : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}?autoplay=1&rel=0&playsinline=1`;
-    frame.title = `${title} trailer`; frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.title = trailerTitle.textContent; frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     trailerFrame.append(frame);
   } else {
@@ -45,7 +47,16 @@ function showTrailer(title, video, searchQuery = title) {
   }
   trailerBackdrop.hidden = false;
 }
-function closeTrailer() { trailerBackdrop.hidden = true; trailerFrame.replaceChildren(); }
+function setTrailerExpanded(expanded) {
+  trailerBackdrop.classList.toggle('trailer-expanded', expanded);
+  trailerDialog.classList.toggle('trailer-expanded', expanded);
+  trailerExpand.setAttribute('aria-expanded', String(expanded));
+  trailerExpand.setAttribute('aria-label', expanded ? 'Fit trailer to the page' : 'Expand trailer to full screen');
+  trailerExpand.title = expanded ? 'Fit trailer to the page' : 'Expand trailer';
+  trailerExpand.textContent = expanded ? '⛶ Fit' : '⛶ Expand';
+}
+trailerExpand.addEventListener('click', () => setTrailerExpanded(!trailerDialog.classList.contains('trailer-expanded')));
+function closeTrailer() { setTrailerExpanded(false); trailerBackdrop.hidden = true; trailerFrame.replaceChildren(); }
 document.getElementById('trailer-close').addEventListener('click', closeTrailer);
 trailerBackdrop.addEventListener('click', (event) => { if (event.target === trailerBackdrop) closeTrailer(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeTrailer(); });
@@ -69,7 +80,7 @@ function renderCast(cast = []) {
   section.append(grid); return section;
 }
 
-function renderEpisodeList(episodes = [], id, seasonNumber) {
+function renderEpisodeList(episodes = [], id, seasonNumber, seriesTrailer) {
   const list = document.createElement('div'); list.className = 'title-episode-list';
   if (!episodes.length) { const empty = document.createElement('p'); empty.className = 'results-state'; empty.textContent = 'No episodes are listed for this season.'; list.append(empty); return list; }
   for (const episode of episodes) {
@@ -85,8 +96,17 @@ function renderEpisodeList(episodes = [], id, seasonNumber) {
       try {
         const data = await getJSON(`${API_BASE}/tv/${id}/season/${seasonNumber}/episode/${episode.episode_number}/videos`);
         const video = findVideo(data.results || []);
-        showTrailer(`${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`, video, `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`);
-      } catch (error) { showTrailer(episode.name || 'Episode trailer', null, `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`); }
+        const episodeTitle = `${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`;
+        const query = `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`;
+        if (video) showTrailer(episodeTitle, video, query);
+        else if (seriesTrailer) showTrailer(episodeTitle, seriesTrailer, query, 'series trailer · episode preview unavailable');
+        else showTrailer(episodeTitle, null, query);
+      } catch {
+        const episodeTitle = `${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`;
+        const query = `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`;
+        if (seriesTrailer) showTrailer(episodeTitle, seriesTrailer, query, 'series trailer · episode preview unavailable');
+        else showTrailer(episodeTitle, null, query);
+      }
       finally { trailer.disabled = false; trailer.textContent = 'Play episode trailer'; }
     });
     body.append(title, summary, trailer); card.append(body); list.append(card);
@@ -110,7 +130,7 @@ async function renderEpisodes(show) {
     select.value = String(Math.max(...seasons.map((season) => Number(season.season_number))));
     const loadSeason = async () => {
       const seasonNumber = Number(select.value); list.replaceChildren(Object.assign(document.createElement('p'), { className: 'results-state', textContent: 'Loading episodes…' }));
-      try { const season = await getJSON(`${API_BASE}/tv/${show.id}/season/${seasonNumber}`); const rendered = renderEpisodeList(season.episodes || [], show.id, seasonNumber); list.replaceChildren(...rendered.childNodes); }
+      try { const season = await getJSON(`${API_BASE}/tv/${show.id}/season/${seasonNumber}`); const rendered = renderEpisodeList(season.episodes || [], show.id, seasonNumber, findVideo(show.videos?.results || [])); list.replaceChildren(...rendered.childNodes); }
       catch { list.replaceChildren(Object.assign(document.createElement('p'), { className: 'results-state', textContent: 'Episodes could not load. Please try again.' })); }
     };
     select.addEventListener('change', loadSeason);

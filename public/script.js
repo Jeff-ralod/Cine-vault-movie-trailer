@@ -388,6 +388,7 @@ if (accountHash.has('access_token') && accountHash.has('refresh_token')) {
 
 const backdrop = document.getElementById('modal-backdrop');
 const modalVideo = document.getElementById('modal-video');
+const trailerModal = backdrop.querySelector('.modal');
 const modalWatchlistButton = document.getElementById('modal-watchlist-button');
 // Trailer fallbacks for CineVault's built-in catalog. These are official trailer
 // uploads embedded with YouTube's player; they play in the detail modal.
@@ -449,8 +450,29 @@ function showTrailer(title, videos = []) {
   player.allowFullscreen = true;
   player.referrerPolicy = 'strict-origin-when-cross-origin';
   player.loading = 'eager';
-  modalVideo.replaceChildren(player);
+  const expandButton = document.createElement('button');
+  expandButton.className = 'video-expand-button';
+  expandButton.type = 'button';
+  expandButton.textContent = '⛶ Expand';
+  expandButton.setAttribute('aria-label', 'Expand trailer to full screen');
+  expandButton.setAttribute('aria-expanded', 'false');
+  expandButton.title = 'Expand trailer';
+  modalVideo.replaceChildren(player, expandButton);
 }
+function setModalTrailerExpanded(expanded) {
+  backdrop.classList.toggle('trailer-expanded', expanded);
+  trailerModal.classList.toggle('trailer-expanded', expanded);
+  const button = modalVideo.querySelector('.video-expand-button');
+  if (button) {
+    button.setAttribute('aria-expanded', String(expanded));
+    button.setAttribute('aria-label', expanded ? 'Fit trailer to the details dialog' : 'Expand trailer to full screen');
+    button.title = expanded ? 'Fit trailer to the details dialog' : 'Expand trailer';
+    button.textContent = expanded ? '⛶ Fit' : '⛶ Expand';
+  }
+}
+modalVideo.addEventListener('click', (event) => {
+  if (event.target.closest('.video-expand-button')) setModalTrailerExpanded(!trailerModal.classList.contains('trailer-expanded'));
+});
 function showWatchAvailability(watchProviders = {}, title = '') {
   const panel = document.getElementById('watch-availability');
   const list = document.getElementById('provider-list');
@@ -542,7 +564,7 @@ async function showSeason(id, seasonNumber) {
     if (!episodes.length) list.innerHTML = '<p class="results-state">Episode listings are available when live series data is enabled.</p>';
   } catch { list.innerHTML = '<p class="results-state">Episode guide could not load. Try again.</p>'; }
 }
-function closeModal() { backdrop.hidden = true; modalVideo.replaceChildren(); currentMovie = null; }
+function closeModal() { setModalTrailerExpanded(false); backdrop.hidden = true; modalVideo.replaceChildren(); currentMovie = null; }
 document.getElementById('modal-close').addEventListener('click', closeModal);
 backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !backdrop.hidden) closeModal(); });

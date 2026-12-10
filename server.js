@@ -294,7 +294,7 @@ async function tmdbTitleDetails(title, mediaType = 'movie') {
     try {
       const search = await tmdb(`/search/${kind}?query=${encodeURIComponent(title)}`);
       const match = (search.results || []).find((item) => (item.title || item.name || '').toLowerCase() === title.toLowerCase()) || search.results?.[0];
-      if (match) return await tmdb(`/${kind}/${match.id}?append_to_response=videos`);
+      if (match) return await tmdb(`/${kind}/${match.id}?append_to_response=videos&include_video_language=en-US,null`);
     } catch (err) { console.warn(`TMDB ${kind} trailer lookup failed for ${title}:`, err.message); }
   }
   return null;
@@ -402,7 +402,7 @@ const server = http.createServer(async (req, res) => {
       const episodeVideosRoute = url.pathname.match(/^\/api\/tv\/(\d+)\/season\/(\d+)\/episode\/(\d+)\/videos$/);
       if (episodeVideosRoute) {
         const [, id, season, episode] = episodeVideosRoute;
-        if (KEY) try { return send(res, 200, await tmdb(`/tv/${id}/season/${season}/episode/${episode}/videos`)); }
+        if (KEY) try { return send(res, 200, await tmdb(`/tv/${id}/season/${season}/episode/${episode}/videos?include_video_language=en-US,null`)); }
         catch (err) { console.warn('TMDB episode trailer lookup failed:', err.message); }
         return send(res, 200, { id: Number(episode), results: [], source: 'unavailable' });
       }
@@ -410,7 +410,7 @@ const server = http.createServer(async (req, res) => {
       if (showDetail) {
         const id = Number(showDetail[1]);
         if (KEY) try {
-          const details = await tmdb(`/tv/${id}?append_to_response=videos,credits`);
+          const details = await tmdb(`/tv/${id}?append_to_response=videos,credits&include_video_language=en-US,null`);
           details.credits = details.credits || await tmdb(`/tv/${id}/credits`).catch((err) => { console.warn('TMDB TV cast lookup unavailable:', err.message); return { cast: [] }; });
           const providers = await tmdb(`/tv/${id}/watch/providers`).catch((err) => { console.warn('TMDB TV watch providers unavailable:', err.message); return null; });
           details.watch_providers = providers?.results || {};
@@ -460,7 +460,7 @@ const server = http.createServer(async (req, res) => {
       const detail = url.pathname.match(/^\/api\/movie\/(\d+)$/);
       if (detail) {
         if (KEY) try {
-          const movie = await tmdb(`/movie/${detail[1]}?append_to_response=videos`);
+          const movie = await tmdb(`/movie/${detail[1]}?append_to_response=videos&include_video_language=en-US,null`);
           movie.credits = await tmdb(`/movie/${detail[1]}/credits`).catch((err) => { console.warn('TMDB movie cast lookup unavailable:', err.message); return { cast: [] }; });
           const providers = await tmdb(`/movie/${detail[1]}/watch/providers`).catch((err) => { console.warn('TMDB movie watch providers unavailable:', err.message); return null; });
           movie.watch_providers = providers?.results || {};

@@ -1898,3 +1898,152 @@ footer,
     .movie-window .movie-card { flex-basis: 132px; width: 132px; min-width: 132px; }
     .title-banner-copy h1 { font-size: clamp(28px, 9vw, 34px); }
 }
+
+/* Trailer players keep their 16:9 shape and can expand to the full viewport. */
+.modal-video { overflow: hidden; }
+.modal-video iframe { display: block; }
+.video-expand-button,
+.trailer-expand-button {
+    position: absolute;
+    z-index: 8;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(54px, calc(env(safe-area-inset-right) + 54px));
+    display: grid;
+    width: auto;
+    min-width: 44px;
+    height: 42px;
+    padding: 0 10px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .32);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .72);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.video-expand-button:hover,
+.trailer-expand-button:hover { background: var(--primary); }
+
+.modal-backdrop.trailer-expanded,
+.trailer-backdrop.trailer-expanded {
+    padding: 0;
+    overflow: hidden;
+    background: #000;
+    backdrop-filter: none;
+}
+
+.modal.trailer-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    place-items: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+}
+.modal.trailer-expanded .modal-video,
+.trailer-dialog.trailer-expanded .trailer-frame {
+    position: relative;
+    width: min(100vw, 177.78vh);
+    width: min(100vw, 177.78dvh);
+    height: min(100vh, 56.25vw);
+    height: min(100dvh, 56.25vw);
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    margin: auto;
+    flex: none;
+    background: #000;
+}
+.modal.trailer-expanded .modal-video iframe,
+.trailer-dialog.trailer-expanded .trailer-frame iframe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.modal.trailer-expanded .modal-details { display: none; }
+.modal.trailer-expanded .modal-close,
+.trailer-dialog.trailer-expanded .modal-close {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    width: 42px;
+    height: 42px;
+    background: rgba(0, 0, 0, .72);
+}
+.modal.trailer-expanded .video-expand-button,
+.trailer-dialog.trailer-expanded .trailer-expand-button {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(58px, calc(env(safe-area-inset-right) + 58px));
+}
+.modal.trailer-expanded .video-expand-button { position: fixed; }
+
+.trailer-dialog {
+    width: min(900px, 100%);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: hidden;
+}
+.trailer-frame {
+    position: relative;
+    width: min(100%, 130vh);
+    width: min(100%, 130dvh);
+    margin-inline: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+.trailer-frame iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.trailer-dialog.trailer-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    place-items: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+}
+.trailer-dialog.trailer-expanded h2 {
+    position: absolute;
+    z-index: 2;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    max-width: calc(100% - 130px);
+    margin: 0;
+    overflow: hidden;
+    color: #fff;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 5px #000;
+}
+
+@media (max-width: 600px) {
+    .trailer-dialog:not(.trailer-expanded) { width: 100%; padding: 14px; }
+    .trailer-dialog:not(.trailer-expanded) h2 { margin-right: 96px; font-size: 16px; }
+    .trailer-frame { width: min(100%, 130vh); width: min(100%, 130dvh); }
+    .video-expand-button,
+    .trailer-expand-button { width: auto; min-width: 44px; height: 44px; }
+}
