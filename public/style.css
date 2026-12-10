@@ -1662,3 +1662,239 @@ img {
     .modal { max-height: calc(100dvh - 16px); }
     .modal-video { max-height: 58vh; }
 }
+
+/* Responsive hardening for phones, tablets, and narrow browser windows. */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+main,
+section,
+footer,
+.title-page,
+.title-page-nav {
+    min-width: 0;
+}
+
+#series-grid,
+#popular-grid,
+#genre-results-grid,
+#watchlist-grid,
+#most-trending-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    width: 100%;
+    gap: 14px;
+}
+
+#genre-results-grid[hidden],
+#watchlist-grid[hidden] {
+    display: none;
+}
+
+#series-grid > .movie-card,
+#popular-grid > .movie-card,
+#genre-results-grid > .movie-card,
+#watchlist-grid > .movie-card,
+#most-trending-grid > .movie-card {
+    width: 100%;
+    min-width: 0;
+    flex: initial;
+}
+
+#series-grid > .results-state,
+#popular-grid > .results-state,
+#genre-results-grid > .results-state,
+#watchlist-grid > .results-state,
+#most-trending-grid > .results-state {
+    grid-column: 1 / -1;
+}
+
+.movie-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.movie-info,
+.movie-info h3,
+.movie-meta {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.section-heading,
+.title-section-heading {
+    min-width: 0;
+}
+
+.section-heading h2,
+.title-section-heading h2 {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+    .navbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+    }
+
+    .navbar > .logo {
+        grid-row: 1;
+    }
+
+    .nav-actions {
+        grid-row: 2;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "type query submit"
+            ". . account";
+        width: 100%;
+        margin: 0;
+        gap: 8px;
+    }
+
+    .search-type { grid-area: type; min-width: 0; }
+    .search-input.open {
+        grid-area: query;
+        width: 100%;
+        min-width: 0;
+    }
+    .search-button { grid-area: submit; padding-inline: 9px; }
+    .account-open-button { grid-area: account; justify-self: end; }
+
+    .glass-nav {
+        grid-row: 3;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        justify-content: flex-start;
+    }
+
+    .hero {
+        min-height: clamp(460px, 74svh, 620px);
+        background-position: 58% center;
+    }
+
+    .hero-content {
+        width: calc(100% - 32px);
+        padding-top: 56px;
+        padding-bottom: 34px;
+    }
+
+    .hero-title {
+        max-width: 100%;
+        font-size: clamp(34px, 8vw, 48px);
+        overflow-wrap: anywhere;
+    }
+
+    .hero-description { max-width: 100%; }
+
+    .movie-section,
+    .genres-section,
+    .features-section,
+    .footer-content,
+    .footer-bottom {
+        width: calc(100% - 32px);
+    }
+
+    .genre-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .title-page-nav,
+    .title-page {
+        width: calc(100% - 32px);
+    }
+
+    .title-page-nav {
+        min-height: 68px;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 0;
+    }
+
+    .title-page-nav .secondary-button {
+        min-height: 42px;
+        padding: 9px 12px;
+        white-space: nowrap;
+    }
+
+    .title-banner {
+        min-height: 0;
+        padding: clamp(18px, 4vw, 28px);
+        gap: 16px;
+    }
+
+    .title-actions { flex-wrap: wrap; }
+    .title-actions > * { min-height: 44px; }
+    .season-controls { min-width: 0; max-width: 100%; }
+    .season-select { max-width: 100%; }
+    .title-episode-body { min-width: 0; padding: 16px; }
+    .title-episode-body p { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+    .movie-section { padding-top: 34px; }
+
+    #series-grid,
+    #popular-grid,
+    #genre-results-grid,
+    #watchlist-grid,
+    #most-trending-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .movie-window { overscroll-behavior-x: contain; }
+    .movie-window .movie-card { flex-basis: 148px; width: 148px; min-width: 148px; }
+
+    .section-heading { align-items: flex-start; gap: 12px; }
+    .section-heading h2 { font-size: clamp(18px, 5vw, 21px); }
+    .section-hint { max-width: 46%; text-align: right; }
+
+    .genre-card { min-width: 0; padding: 8px 4px; text-align: center; overflow-wrap: anywhere; }
+    .footer-content { padding-top: 30px; }
+    .footer-links { gap: 12px; }
+
+    .cast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .title-episode-card { grid-template-columns: minmax(0, 1fr); }
+    .title-episode-card > img { min-height: 0; max-height: 260px; aspect-ratio: 16 / 9; }
+    .title-section-heading { align-items: flex-start; flex-direction: column; }
+
+    .account-backdrop,
+    .trailer-backdrop,
+    .modal-backdrop {
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    }
+
+    .account-dialog { padding: 22px 18px; }
+    .trailer-dialog { width: 100%; padding: 16px; }
+}
+
+@media (max-width: 380px) {
+    .navbar { width: calc(100% - 24px); }
+    .nav-actions { column-gap: 5px; }
+    .search-type { padding-inline: 5px; font-size: 11px; }
+    .search-button { padding-inline: 7px; font-size: 12px; }
+    .search-input.open { padding-inline: 8px; font-size: 12px; }
+    .hero-content { width: calc(100% - 28px); }
+    .hero-title { font-size: clamp(31px, 9vw, 36px); }
+    .movie-section,
+    .genres-section,
+    .features-section,
+    .footer-content,
+    .footer-bottom,
+    .title-page,
+    .title-page-nav { width: calc(100% - 24px); }
+    .movie-window .movie-card { flex-basis: 132px; width: 132px; min-width: 132px; }
+    .title-banner-copy h1 { font-size: clamp(28px, 9vw, 34px); }
+}
