@@ -12,6 +12,22 @@ const trailerExpand = document.getElementById('trailer-expand');
 const usedEpisodeVideoKeys = new Set();
 const episodeVideoCache = new Map();
 
+(async function loadTitleProfileShortcut() {
+  const button = document.getElementById('title-profile-button');
+  try {
+    const session = await getJSON('/api/account/me');
+    if (!session.user) return;
+    const data = await getJSON('/api/account/profile');
+    const name = data.profile?.display_name || session.user.email?.split('@')[0] || 'Member';
+    const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+    button.href = '/profile.html';
+    button.classList.add('has-profile');
+    button.setAttribute('aria-label', `Open ${name}'s profile`);
+    button.title = 'Open your profile';
+    button.innerHTML = `<span class="nav-profile-avatar">${data.profile?.avatar_url ? `<img src="${escapeHtml(data.profile.avatar_url)}" alt="">` : `<span>${escapeHtml(initials)}</span>`}</span>`;
+  } catch {}
+})();
+
 function escapeHtml(value = '') {
   const node = document.createElement('span'); node.textContent = value;
   return node.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');

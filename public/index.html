@@ -62,10 +62,6 @@
                     <span>Genres</span>
                 </a>
 
-                <a href="#watchlist" class="nav-link">
-                    <i class="fa-solid fa-bookmark"></i>
-                    <span>Watchlist</span>
-                </a>
             </ul>
 
             <div class="nav-actions">
@@ -260,48 +256,6 @@
         </section>
 
 
-        <!-- ==================== WATCHLIST ==================== -->
-        <section class="movie-section watchlist-section" id="watchlist">
-
-            <div class="section-heading">
-
-                <div>
-                    <p class="section-label">
-                        YOUR COLLECTION
-                    </p>
-
-                    <h2>
-                        My Watchlist
-                    </h2>
-                </div>
-
-            </div>
-
-            <div class="movie-grid" id="watchlist-grid" hidden></div>
-
-            <div class="watchlist-empty" id="watchlist-empty">
-
-                <div class="empty-icon">
-                    ♡
-                </div>
-
-                <h3>
-                    Your watchlist is empty
-                </h3>
-
-                <p>
-                    Save movies you want to watch later and find them
-                    all in one place.
-                </p>
-
-                <button class="primary-button" type="button" onclick="document.getElementById('trending').scrollIntoView({behavior:'smooth'})">
-                    Discover Movies
-                </button>
-
-            </div>
-
-        </section>
-
 
         <!-- ==================== WHY CINEVAULT ==================== -->
         <section class="features-section" id="about">
@@ -367,6 +321,7 @@
             <div class="account-signed-in" id="account-signed-in" hidden>
                 <p id="account-welcome"></p>
                 <p class="account-role-badge" id="account-role-badge" hidden>Site owner</p>
+                <button class="secondary-button" id="account-view-profile" type="button">Open my profile</button>
                 <label class="account-optin"><input id="account-digest" type="checkbox"> Email me the weekly new and upcoming movie digest</label>
                 <button class="secondary-button" id="account-save-preferences" type="button">Save email preference</button>
                 <div class="account-admin-panel" id="account-admin-panel" hidden>
@@ -378,6 +333,7 @@
             </div>
         </section>
     </div>
+    <div class="site-feedback" id="site-feedback" role="status" aria-live="polite" hidden></div>
 
     <!-- ==================== TRAILER MODAL ==================== -->
     <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -458,7 +414,7 @@
                 <a href="#popular">Popular movies</a>
                 <a href="#series">Series</a>
                 <a href="#genres">Genres</a>
-                <a href="#watchlist">Watchlist</a>
+                <a href="/profile.html">My profile</a>
 
             </div>
 

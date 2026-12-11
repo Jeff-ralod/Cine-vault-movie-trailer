@@ -150,7 +150,7 @@ const lionessSeasons = {
 function send(res, status, data, type = 'application/json; charset=utf-8', headers = {}) { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...headers }); res.end(type.startsWith('application/json') ? JSON.stringify(data) : data); }
 async function readJsonBody(req) {
   let raw = '';
-  for await (const chunk of req) { raw += chunk; if (raw.length > 32_000) throw Object.assign(new Error('Request is too large.'), { status: 413 }); }
+  for await (const chunk of req) { raw += chunk; if (raw.length > 1_500_000) throw Object.assign(new Error('Request is too large.'), { status: 413 }); }
   try { return raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error('Request body must be valid JSON.'), { status: 400 }); }
 }
 function requestCookies(req) {
@@ -169,9 +169,9 @@ function accountRequestOrigin(req) {
   try { return new URL(`${protocol}://${req.headers.host}`).origin; }
   catch { return SITE_URL || `http://localhost:${PORT}`; }
 }
-async function supabaseRequest(endpoint, { method = 'GET', body, token, admin = false } = {}) {
+async function supabaseRequest(endpoint, { method = 'GET', body, token, admin = false, headers: extraHeaders = {} } = {}) {
   const apiKey = admin ? SUPABASE_SERVICE_ROLE_KEY : SUPABASE_ANON_KEY;
-  const headers = { apikey: apiKey, 'Content-Type': 'application/json' };
+  const headers = { apikey: apiKey, 'Content-Type': 'application/json', ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   else if (admin && !SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_')) headers.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
   const response = await fetch(`${SUPABASE_URL}${endpoint}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) });
@@ -182,6 +182,33 @@ async function supabaseRequest(endpoint, { method = 'GET', body, token, admin = 
 function accountSetupMissing() { return !SUPABASE_URL || !SUPABASE_ANON_KEY; }
 function publicAccount(user) {
   return { id: user.id, email: user.email, weekly_movie_digest: Boolean(user.user_metadata?.weekly_movie_digest), role: ADMIN_EMAIL && user.email_confirmed_at && user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'member' };
+}
+function favoriteRow(userId, item) {
+  const id = Number(item?.id ?? item?.tmdb_id);
+  const mediaType = String(item?.media_type || 'movie');
+  const title = String(item?.title || item?.name || '').trim().slice(0, 200);
+  const poster = String(item?.poster_path || '').trim().slice(0, 500);
+  const posterPath = poster.startsWith('/') || /^https:\/\//i.test(poster) ? poster : '';
+  const date = String(item?.release_date || item?.first_air_date || '').slice(0, 20);
+  const rating = Number(item?.vote_average);
+  if (!Number.isSafeInteger(id) || id < 1 || !['movie', 'tv'].includes(mediaType) || !title) return null;
+  return { user_id: userId, tmdb_id: id, media_type: mediaType, title, poster_path: posterPath, vote_average: Number.isFinite(rating) ? rating : null, release_date: date };
+}
+function favoriteMovie(row) {
+  const item = { id: Number(row.tmdb_id), media_type: row.media_type, title: row.title, poster_path: row.poster_path || '', vote_average: Number(row.vote_average) || 0, added_at: row.added_at };
+  if (row.media_type === 'tv') item.first_air_date = row.release_date || '';
+  else item.release_date = row.release_date || '';
+  return item;
+}
+async function upsertMemberProfile(userId, updates, token) {
+  const rows = await supabaseRequest(`/rest/v1/member_profiles?user_id=eq.${encodeURIComponent(userId)}&select=display_name,avatar_url`, { token });
+  const existing = rows[0] || { display_name: '', avatar_url: '' };
+  const result = await supabaseRequest('/rest/v1/member_profiles?on_conflict=user_id', {
+    method: 'POST', token,
+    body: { user_id: userId, ...existing, ...updates },
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
+  });
+  return result[0] || { ...existing, ...updates };
 }
 async function currentAccount(req, res) {
   const cookies = requestCookies(req);
@@ -218,7 +245,7 @@ async function handleAccountRoute(req, res, url) {
   }
   if (accountSetupMissing()) return send(res, 503, { error: 'Sign-in is temporarily unavailable. Please try again later.' });
   const origin = req.headers.origin;
-  if (origin && ['signup', 'login', 'logout', 'preferences', 'session', 'resend-confirmation'].includes(route)) {
+  if (origin && ['signup', 'login', 'logout', 'preferences', 'session', 'resend-confirmation', 'profile', 'favorites', 'favorite', 'avatar'].includes(route)) {
     try {
       const allowedOrigins = new Set([accountRequestOrigin(req)]);
       if (SITE_URL) allowedOrigins.add(new URL(SITE_URL).origin);
@@ -280,6 +307,60 @@ async function handleAccountRoute(req, res, url) {
       const user = await currentAccount(req, res);
       const headers = res.__authCookieHeaders || {};
       return send(res, 200, { user: user ? publicAccount(user) : null }, 'application/json; charset=utf-8', headers);
+    }
+    if (['profile', 'favorites', 'favorite', 'avatar'].includes(route)) {
+      const user = await currentAccount(req, res);
+      const token = res.__accountAccessToken;
+      const headers = res.__authCookieHeaders || {};
+      if (!user || !token) return send(res, 401, { error: 'Sign in to open your profile.' }, 'application/json; charset=utf-8', headers);
+      if (route === 'profile' && method === 'GET') {
+        const [profiles, favorites] = await Promise.all([
+          supabaseRequest(`/rest/v1/member_profiles?user_id=eq.${encodeURIComponent(user.id)}&select=display_name,avatar_url`, { token }),
+          supabaseRequest(`/rest/v1/profile_favorites?user_id=eq.${encodeURIComponent(user.id)}&select=tmdb_id,media_type,title,poster_path,vote_average,release_date,added_at&order=added_at.desc`, { token })
+        ]);
+        return send(res, 200, { user: publicAccount(user), profile: profiles[0] || { display_name: '', avatar_url: '' }, favorites: favorites.map(favoriteMovie) }, 'application/json; charset=utf-8', headers);
+      }
+      if (route === 'profile' && method === 'PUT') {
+        const body = await readJsonBody(req);
+        const displayName = String(body.display_name || '').trim().slice(0, 50);
+        const profile = await upsertMemberProfile(user.id, { display_name: displayName }, token);
+        return send(res, 200, { profile }, 'application/json; charset=utf-8', headers);
+      }
+      if (route === 'favorites' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
+        const rows = items.map((item) => favoriteRow(user.id, item)).filter(Boolean);
+        if (rows.length) await supabaseRequest('/rest/v1/profile_favorites?on_conflict=user_id,tmdb_id,media_type', { method: 'POST', token, body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+        return send(res, 200, { saved: rows.length }, 'application/json; charset=utf-8', headers);
+      }
+      if (route === 'favorite' && ['POST', 'DELETE'].includes(method)) {
+        const body = await readJsonBody(req);
+        const row = favoriteRow(user.id, body.item || body);
+        if (!row) return send(res, 400, { error: 'Choose a valid movie or series to save.' }, 'application/json; charset=utf-8', headers);
+        const filter = `user_id=eq.${encodeURIComponent(user.id)}&tmdb_id=eq.${row.tmdb_id}&media_type=eq.${encodeURIComponent(row.media_type)}`;
+        if (method === 'DELETE') await supabaseRequest(`/rest/v1/profile_favorites?${filter}`, { method: 'DELETE', token });
+        else await supabaseRequest('/rest/v1/profile_favorites?on_conflict=user_id,tmdb_id,media_type', { method: 'POST', token, body: row, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+        return send(res, 200, { ok: true }, 'application/json; charset=utf-8', headers);
+      }
+      if (route === 'avatar' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(body.image_data || ''));
+        if (!match) return send(res, 400, { error: 'Choose a JPG, PNG, or WebP profile photo.' }, 'application/json; charset=utf-8', headers);
+        const contentType = match[1];
+        const image = Buffer.from(match[2], 'base64');
+        const validImage = contentType === 'image/jpeg' ? image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff
+          : contentType === 'image/png' ? image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+            : image.subarray(0, 4).toString() === 'RIFF' && image.subarray(8, 12).toString() === 'WEBP';
+        if (!image.length || image.length > 1_000_000 || !validImage) return send(res, 400, { error: 'Use a valid image smaller than 1 MB.' }, 'application/json; charset=utf-8', headers);
+        const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/png' ? 'png' : 'webp';
+        const path = `${user.id}/avatar.${extension}`;
+        const upload = await fetch(`${SUPABASE_URL}/storage/v1/object/cinevault-avatars/${path}`, { method: 'PUT', headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': contentType, 'x-upsert': 'true' }, body: image, signal: AbortSignal.timeout(20000) });
+        if (!upload.ok) throw Object.assign(new Error('Your photo could not be saved. Please try again.'), { status: 502 });
+        const avatarUrl = `${SUPABASE_URL}/storage/v1/object/public/cinevault-avatars/${path}?v=${Date.now()}`;
+        const profile = await upsertMemberProfile(user.id, { avatar_url: avatarUrl }, token);
+        return send(res, 200, { profile }, 'application/json; charset=utf-8', headers);
+      }
+      return send(res, 405, { error: 'That profile action is not available.' }, 'application/json; charset=utf-8', headers);
     }
     if (route === 'preferences' && method === 'POST') {
       const user = await currentAccount(req, res);

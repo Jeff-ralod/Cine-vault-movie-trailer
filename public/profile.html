@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090d">
+  <title>My Profile | CineVault</title>
+  <link rel="icon" href="/images/cinevault-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="profile-page-body">
+  <header class="profile-nav">
+    <a href="/index.html" class="logo" aria-label="CineVault home">
+      <span class="logo-mark"><img src="/images/cinevault-founder.jpeg" alt=""><i aria-hidden="true">▶</i></span>
+      <span class="logo-word">Cine<span>Vault</span></span>
+    </a>
+    <div class="profile-nav-actions">
+      <a class="secondary-button" href="/index.html">Discover movies</a>
+      <button class="account-signout" id="profile-signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="member-profile" id="member-profile" aria-live="polite">
+    <section class="member-profile-content" id="profile-content" hidden>
+      <div class="member-profile-hero">
+        <div class="profile-avatar-orbit" aria-hidden="true"><span class="profile-orbit profile-orbit-one"></span><span class="profile-orbit profile-orbit-two"></span></div>
+        <button class="profile-avatar-picker" id="profile-avatar-picker" type="button" aria-label="Add a profile photo" title="Tap to add or change your photo">
+          <span class="profile-initials">CV</span>
+          <span class="profile-avatar-camera" aria-hidden="true">＋</span>
+        </button>
+        <input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <div class="member-profile-intro">
+          <p class="profile-eyebrow">YOUR CINEVAULT</p>
+          <h1 id="profile-name">Your profile</h1>
+          <p id="profile-email" class="profile-email"></p>
+          <p class="profile-tagline">Your own little corner of cinema. Save stories here and pick up your next watch whenever you like.</p>
+          <form class="profile-name-form" id="profile-name-form">
+            <label for="profile-name-input">Display name</label>
+            <div><input id="profile-name-input" maxlength="50" placeholder="What should we call you?"><button class="secondary-button" id="profile-name-save" type="submit">Save name</button></div>
+          </form>
+          <p class="profile-status" id="profile-status" aria-live="polite"></p>
+        </div>
+        <div class="profile-hero-orbit-label">MAIN CHARACTER<br><span>ENERGY</span></div>
+      </div>
+
+      <section class="profile-stats" aria-label="Your saved titles">
+        <article><span id="profile-total">0</span><small>Saved titles</small></article>
+        <article><span id="profile-movie-total">0</span><small>Movies</small></article>
+        <article><span id="profile-series-total">0</span><small>Series</small></article>
+      </section>
+
+      <section class="profile-saved-section">
+        <div class="profile-section-heading">
+          <div><p class="profile-eyebrow">THE STORIES YOU PICKED</p><h2>Your saved titles</h2><p>Every movie or series you heart appears here, just for you.</p></div>
+          <span class="profile-heart-mark" aria-hidden="true">♥</span>
+        </div>
+        <div class="profile-title-grid" id="profile-favorites" hidden></div>
+        <div class="profile-empty" id="profile-empty" hidden>
+          <span class="profile-empty-icon" aria-hidden="true">✦</span>
+          <h3>Your next favorite starts here</h3>
+          <p>Tap the heart on a movie or series to keep it on your profile.</p>
+          <a class="primary-button" href="/index.html#trending">Explore CineVault</a>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="title-page-footer">
+    <img src="/images/tmdb-logo.svg" alt="TMDB logo" width="42" height="31">
+    <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+  <script src="/profile.js" defer></script>
+</body>
+</html>

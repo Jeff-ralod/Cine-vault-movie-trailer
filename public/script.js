@@ -334,6 +334,34 @@ const accountSignedIn = document.getElementById('account-signed-in');
 let accountMode = 'login';
 let signedInUser = null;
 let pendingSignupEmail = '';
+let feedbackTimer;
+function renderAccountShortcut(user, profile = {}) {
+  const button = document.getElementById('account-open-button');
+  if (!button) return;
+  if (!user) {
+    button.classList.remove('has-profile');
+    button.textContent = 'Sign in';
+    button.setAttribute('aria-label', 'Sign in');
+    button.title = 'Sign in';
+    return;
+  }
+  const displayName = profile.display_name || user.email?.split('@')[0] || 'Member';
+  const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  const avatar = profile.avatar_url ? `<img src="${escapeHtml(profile.avatar_url)}" alt="">` : `<span>${escapeHtml(initials)}</span>`;
+  button.classList.add('has-profile');
+  button.innerHTML = `<span class="nav-profile-avatar">${avatar}</span>`;
+  button.setAttribute('aria-label', `Open ${displayName}'s profile`);
+  button.title = 'Open your profile';
+}
+function showSiteFeedback(message, isError = false) {
+  const notice = document.getElementById('site-feedback');
+  if (!notice) return;
+  clearTimeout(feedbackTimer);
+  notice.textContent = message;
+  notice.classList.toggle('error', isError);
+  notice.hidden = false;
+  feedbackTimer = setTimeout(() => { notice.hidden = true; }, 3600);
+}
 function accountMessage(message, isError = false) {
   accountStatus.textContent = message;
   accountStatus.classList.toggle('error', isError);
@@ -360,7 +388,7 @@ function showAccountView(user) {
   accountForm.hidden = Boolean(user);
   document.getElementById('account-mode-toggle').hidden = Boolean(user);
   accountSignedIn.hidden = !user;
-  document.getElementById('account-open-button').textContent = user ? 'My account' : 'Sign in';
+  renderAccountShortcut(user);
   if (user) {
     document.getElementById('account-welcome').textContent = `Signed in as ${user.email}`;
     document.getElementById('account-digest').checked = Boolean(user.weekly_movie_digest);
@@ -369,15 +397,18 @@ function showAccountView(user) {
     document.getElementById('account-admin-panel').hidden = !isAdmin;
     if (isAdmin) document.getElementById('account-admin-stats').textContent = '';
     accountMessage('Manage the weekly email digest or sign out.');
+    loadSignedInProfile(user);
   }
 }
 async function openAccount() {
+  if (signedInUser) { window.location.href = '/profile.html'; return; }
   setAccountMode('login');
   accountBackdrop.hidden = false;
   try { const data = await accountRequest('me'); showAccountView(data.user); }
   catch (error) { showAccountView(null); accountMessage(error.message, true); }
 }
 document.getElementById('account-open-button').addEventListener('click', openAccount);
+document.getElementById('account-view-profile').addEventListener('click', () => { window.location.href = '/profile.html'; });
 document.getElementById('account-close').addEventListener('click', () => { accountBackdrop.hidden = true; });
 accountBackdrop.addEventListener('click', (event) => { if (event.target === accountBackdrop) accountBackdrop.hidden = true; });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') accountBackdrop.hidden = true; });
@@ -436,7 +467,7 @@ document.getElementById('account-load-admin').addEventListener('click', async ()
   finally { button.disabled = false; }
 });
 document.getElementById('account-signout').addEventListener('click', async () => {
-  try { await accountRequest('logout', { method: 'POST' }); showAccountView(null); setAccountMode('login'); accountMessage('You are signed out.'); }
+  try { await accountRequest('logout', { method: 'POST' }); watchlist = []; safeSet('cinevault-watchlist', '[]'); updateSavedCardButtons(); showAccountView(null); setAccountMode('login'); accountMessage('You are signed out.'); }
   catch (error) { accountMessage(error.message, true); }
 });
 const accountHash = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -461,8 +492,35 @@ if (accountHash.has('access_token') && accountHash.has('refresh_token')) {
     accountBackdrop.hidden = false;
     accountMessage('Please sign in to continue. If verification is still needed, request a new email.');
     history.replaceState(null, '', `${location.pathname}`);
+  } else if (new URLSearchParams(location.search).has('profile-signin')) {
+    accountBackdrop.hidden = false;
+    accountMessage('Sign in or create an account to open your profile.');
+    history.replaceState(null, '', `${location.pathname}`);
   }
 }
+
+async function loadSignedInProfile(user) {
+  try {
+    // Bring forward titles saved in this browser before member profiles were added.
+    if (watchlist.length) await accountRequest('favorites', { method: 'POST', body: JSON.stringify({ items: watchlist }) });
+    const data = await accountRequest('profile');
+    if (!signedInUser || signedInUser.id !== user.id) return;
+    watchlist = Array.isArray(data.favorites) ? data.favorites : [];
+    safeSet('cinevault-watchlist', JSON.stringify(watchlist));
+    renderAccountShortcut(user, data.profile || {});
+    updateSavedCardButtons();
+  } catch (error) { console.warn('Could not load CineVault member profile:', error.message); }
+}
+async function restoreSignedInProfile() {
+  try {
+    const data = await accountRequest('me');
+    if (!data.user) return;
+    signedInUser = data.user;
+    renderAccountShortcut(signedInUser);
+    await loadSignedInProfile(signedInUser);
+  } catch {}
+}
+restoreSignedInProfile();
 
 const backdrop = document.getElementById('modal-backdrop');
 const modalVideo = document.getElementById('modal-video');
@@ -658,12 +716,32 @@ function toggleWatchlist(movie) {
   watchlist = saved ? watchlist.filter((item) => !(item.id === movie.id && (item.media_type || 'movie') === type)) : [...watchlist, normalized];
   safeSet('cinevault-watchlist', JSON.stringify(watchlist));
   renderWatchlist(); updateWatchlistButton();
-  document.querySelectorAll('.movie-card').forEach((card) => { if (Number(card.dataset.id) === movie.id && card.dataset.mediaType === type) { card.querySelector('.card-save').classList.toggle('saved', !saved); card.querySelector('.card-save').textContent = saved ? '♡' : '♥'; } });
+  updateSavedCardButtons();
+  if (signedInUser) {
+    accountRequest('favorite', { method: saved ? 'DELETE' : 'POST', body: JSON.stringify({ item: normalized }) })
+      .catch((error) => {
+        watchlist = saved ? [...watchlist, normalized] : watchlist.filter((item) => !(item.id === movie.id && (item.media_type || 'movie') === type));
+        safeSet('cinevault-watchlist', JSON.stringify(watchlist));
+        renderWatchlist(); updateWatchlistButton(); updateSavedCardButtons(); showSiteFeedback(error.message, true);
+      });
+  }
 }
 modalWatchlistButton.addEventListener('click', () => { if (currentMovie) toggleWatchlist(currentMovie); });
+function updateSavedCardButtons() {
+  document.querySelectorAll('.movie-card').forEach((card) => {
+    const button = card.querySelector('.card-save');
+    if (!button) return;
+    const saved = watchlist.some((item) => Number(item.id) === Number(card.dataset.id) && (item.media_type || 'movie') === card.dataset.mediaType);
+    button.classList.toggle('saved', saved);
+    button.textContent = saved ? '♥' : '♡';
+    button.setAttribute('aria-label', `${saved ? 'Remove from' : 'Add to'} watchlist`);
+    button.title = `${saved ? 'Remove from' : 'Add to'} watchlist`;
+  });
+}
 function renderWatchlist() {
   const grid = document.getElementById('watchlist-grid');
   const empty = document.getElementById('watchlist-empty');
+  if (!grid || !empty) return;
   grid.hidden = watchlist.length === 0; empty.hidden = watchlist.length > 0;
   renderGrid('watchlist-grid', watchlist);
 }
