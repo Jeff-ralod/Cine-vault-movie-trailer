@@ -14,7 +14,7 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-const SITE_URL = (process.env.SITE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const ROOT = path.join(__dirname, 'public');
 const TVMAZE_BASE = 'https://api.tvmaze.com';
 const HERO_CACHE_MS = 15 * 60 * 1000;
@@ -163,6 +163,12 @@ function cookieHeaders(req, session, clear = false) {
   const accessMaxAge = Math.max(300, Number(session.expires_in) || 3600);
   return { 'Set-Cookie': [`cinevault_access=${encodeURIComponent(session.access_token)}; ${attrs}; Max-Age=${accessMaxAge}`, `cinevault_refresh=${encodeURIComponent(session.refresh_token)}; ${attrs}; Max-Age=2592000`] };
 }
+function accountRequestOrigin(req) {
+  const forwardedProtocol = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const protocol = forwardedProtocol === 'https' || req.socket?.encrypted ? 'https' : 'http';
+  try { return new URL(`${protocol}://${req.headers.host}`).origin; }
+  catch { return SITE_URL || `http://localhost:${PORT}`; }
+}
 async function supabaseRequest(endpoint, { method = 'GET', body, token, admin = false } = {}) {
   const apiKey = admin ? SUPABASE_SERVICE_ROLE_KEY : SUPABASE_ANON_KEY;
   const headers = { apikey: apiKey, 'Content-Type': 'application/json' };
@@ -170,7 +176,7 @@ async function supabaseRequest(endpoint, { method = 'GET', body, token, admin = 
   else if (admin && !SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_')) headers.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
   const response = await fetch(`${SUPABASE_URL}${endpoint}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.msg || data.message || data.error_description || data.error || `Authentication service returned ${response.status}.`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(data.msg || data.message || data.error_description || data.error || `Authentication service returned ${response.status}.`), { status: response.status, code: data.code || data.error_code });
   return data;
 }
 function accountSetupMissing() { return !SUPABASE_URL || !SUPABASE_ANON_KEY; }
@@ -213,9 +219,11 @@ async function handleAccountRoute(req, res, url) {
   if (accountSetupMissing()) return send(res, 503, { error: 'Sign-in is temporarily unavailable. Please try again later.' });
   const origin = req.headers.origin;
   if (origin && ['signup', 'login', 'logout', 'preferences', 'session'].includes(route)) {
-    const forwardedProtocol = req.headers['x-forwarded-proto'] || (req.socket?.encrypted ? 'https' : 'http');
-    const sameOrigin = `${forwardedProtocol}://${req.headers.host}`;
-    try { if (new URL(origin).origin !== new URL(SITE_URL).origin && new URL(origin).origin !== sameOrigin) return send(res, 403, { error: 'This request did not come from CineVault.' }); }
+    try {
+      const allowedOrigins = new Set([accountRequestOrigin(req)]);
+      if (SITE_URL) allowedOrigins.add(new URL(SITE_URL).origin);
+      if (!allowedOrigins.has(new URL(origin).origin)) return send(res, 403, { error: 'This request did not come from CineVault.' });
+    }
     catch { return send(res, 403, { error: 'This request did not come from CineVault.' }); }
   }
   try {
@@ -239,7 +247,7 @@ async function handleAccountRoute(req, res, url) {
       const password = String(body.password || '');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter a valid email address.' });
       if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'Use a password between 8 and 128 characters.' });
-      const redirect = encodeURIComponent(`${SITE_URL}/index.html?account-confirmed=1`);
+      const redirect = encodeURIComponent(`${accountRequestOrigin(req)}/index.html?account-confirmed=1`);
       const result = await supabaseRequest(`/auth/v1/signup?redirect_to=${redirect}`, { method: 'POST', body: { email, password, data: { weekly_movie_digest: body.weekly_movie_digest === true } } });
       const headers = result.access_token && result.refresh_token ? cookieHeaders(req, result) : {};
       const user = result.user ? publicAccount(result.user) : null;
@@ -279,7 +287,12 @@ async function handleAccountRoute(req, res, url) {
     return send(res, 404, { error: 'Account route not found.' });
   } catch (error) {
     const status = [400, 401, 403, 422, 429].includes(error.status) ? error.status : 502;
-    return send(res, status, { error: error.message || 'Account request failed. Please try again.' });
+    const message = error.code === 'email_address_not_authorized'
+      ? 'Supabase email is still in test mode and can only send to project team addresses. Configure custom SMTP to let public members verify their accounts.'
+      : error.code === 'over_email_send_rate_limit'
+        ? 'Supabase has reached its email limit. Try again later or configure custom SMTP for member verification emails.'
+        : error.message || 'Account request failed. Please try again.';
+    return send(res, status, { error: message });
   }
 }
 async function tmdb(endpoint) {
