@@ -333,6 +333,15 @@ async function handleAccountRoute(req, res, url) {
         if (rows.length) await supabaseRequest('/rest/v1/profile_favorites?on_conflict=user_id,tmdb_id,media_type', { method: 'POST', token, body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
         return send(res, 200, { saved: rows.length }, 'application/json; charset=utf-8', headers);
       }
+      if (route === 'avatar' && method === 'GET') {
+        const format = String(url.searchParams.get('format') || 'jpg');
+        const imageTypes = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+        if (!imageTypes[format]) return send(res, 400, { error: 'That profile photo format is not supported.' }, 'application/json; charset=utf-8', headers);
+        const imageResponse = await fetch(`${SUPABASE_URL}/storage/v1/object/cinevault-avatars/${user.id}/avatar.${format}`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(12000) });
+        if (!imageResponse.ok) return send(res, imageResponse.status === 404 ? 404 : 502, { error: 'Your profile photo could not be loaded.' }, 'application/json; charset=utf-8', headers);
+        res.writeHead(200, { 'Content-Type': imageTypes[format], 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', ...headers });
+        return res.end(Buffer.from(await imageResponse.arrayBuffer()));
+      }
       if (route === 'favorite' && ['POST', 'DELETE'].includes(method)) {
         const body = await readJsonBody(req);
         const row = favoriteRow(user.id, body.item || body);
@@ -356,7 +365,7 @@ async function handleAccountRoute(req, res, url) {
         const path = `${user.id}/avatar.${extension}`;
         const upload = await fetch(`${SUPABASE_URL}/storage/v1/object/cinevault-avatars/${path}`, { method: 'PUT', headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': contentType, 'x-upsert': 'true' }, body: image, signal: AbortSignal.timeout(20000) });
         if (!upload.ok) throw Object.assign(new Error('Your photo could not be saved. Please try again.'), { status: 502 });
-        const avatarUrl = `${SUPABASE_URL}/storage/v1/object/public/cinevault-avatars/${path}?v=${Date.now()}`;
+        const avatarUrl = `/api/account/avatar?format=${extension}&v=${Date.now()}`;
         const profile = await upsertMemberProfile(user.id, { avatar_url: avatarUrl }, token);
         return send(res, 200, { profile }, 'application/json; charset=utf-8', headers);
       }
