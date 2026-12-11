@@ -9,6 +9,8 @@ const trailerFrame = document.getElementById('trailer-frame');
 const trailerTitle = document.getElementById('trailer-title');
 const trailerDialog = trailerBackdrop.querySelector('.trailer-dialog');
 const trailerExpand = document.getElementById('trailer-expand');
+const usedEpisodeVideoKeys = new Set();
+const episodeVideoCache = new Map();
 
 function escapeHtml(value = '') {
   const node = document.createElement('span'); node.textContent = value;
@@ -24,11 +26,11 @@ async function getJSON(path) {
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
 }
-function findVideo(videos = []) {
-  return videos.find((item) => item.type === 'Trailer' && ['YouTube', 'Vimeo'].includes(item.site))
-    || videos.find((item) => ['YouTube', 'Vimeo'].includes(item.site));
+function findVideo(videos = [], excludedKeys = new Set()) {
+  const eligible = videos.filter((item) => ['YouTube', 'Vimeo'].includes(item.site) && !excludedKeys.has(item.key));
+  return eligible.find((item) => item.type === 'Trailer') || eligible.find((item) => item.type === 'Teaser' || item.type === 'Preview') || eligible[0];
 }
-function showTrailer(title, video, searchQuery = title, sourceLabel = 'trailer') {
+function showTrailer(title, video, searchQuery = title, sourceLabel = 'trailer', missingMessage = 'No trailer is listed for this title yet.') {
   trailerTitle.textContent = sourceLabel === 'trailer' ? `${title} trailer` : `${title} · ${sourceLabel}`;
   trailerFrame.replaceChildren();
   if (video?.key && /^[\w-]{6,}$/.test(video.key)) {
@@ -40,9 +42,9 @@ function showTrailer(title, video, searchQuery = title, sourceLabel = 'trailer')
     frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     trailerFrame.append(frame);
   } else {
-    const message = document.createElement('p'); message.textContent = 'No trailer is listed for this title yet.';
-    const link = document.createElement('a'); link.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${searchQuery} official trailer`)}`;
-    link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Search YouTube for the trailer ↗';
+    const message = document.createElement('p'); message.textContent = missingMessage;
+    const link = document.createElement('a'); link.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${searchQuery} trailer preview`)}`;
+    link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = searchQuery.includes('episode') ? 'Search YouTube for this episode ↗' : 'Search YouTube for the trailer ↗';
     trailerFrame.append(message, link);
   }
   trailerBackdrop.hidden = false;
@@ -93,21 +95,47 @@ function renderEpisodeList(episodes = [], id, seasonNumber, seriesTrailer) {
     const trailer = document.createElement('button'); trailer.type = 'button'; trailer.className = 'primary-button episode-trailer-button'; trailer.textContent = 'Play episode trailer';
     trailer.addEventListener('click', async () => {
       trailer.disabled = true; trailer.textContent = 'Finding trailer…';
+      const episodeTitle = `${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`;
+      const query = `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number} ${episode.name || ''}`.trim();
+      const episodeKey = `${id}:${seasonNumber}:${episode.episode_number}`;
+      const savedVideo = episodeVideoCache.get(episodeKey);
+      if (savedVideo) {
+        showTrailer(episodeTitle, savedVideo.video, query, savedVideo.sourceLabel);
+        trailer.disabled = false; trailer.textContent = 'Play episode trailer';
+        return;
+      }
+      const excludedKeys = new Set(usedEpisodeVideoKeys);
+      if (seriesTrailer?.key) excludedKeys.add(seriesTrailer.key);
+      let video = null;
+      let sourceLabel = 'Episode trailer';
+      let youtubeSearchConfigured = true;
       try {
         const data = await getJSON(`${API_BASE}/tv/${id}/season/${seasonNumber}/episode/${episode.episode_number}/videos`);
-        const video = findVideo(data.results || []);
-        const episodeTitle = `${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`;
-        const query = `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`;
-        if (video) showTrailer(episodeTitle, video, query);
-        else if (seriesTrailer) showTrailer(episodeTitle, seriesTrailer, query, 'series trailer · episode preview unavailable');
-        else showTrailer(episodeTitle, null, query);
-      } catch {
-        const episodeTitle = `${episode.name || `Episode ${episode.episode_number}`} · ${root.dataset.title}`;
-        const query = `${root.dataset.title} season ${seasonNumber} episode ${episode.episode_number}`;
-        if (seriesTrailer) showTrailer(episodeTitle, seriesTrailer, query, 'series trailer · episode preview unavailable');
-        else showTrailer(episodeTitle, null, query);
+        video = findVideo(data.results || [], excludedKeys);
+      } catch (error) { console.info('TMDB episode video lookup is unavailable:', error.message); }
+      if (!video) {
+        try {
+          const params = new URLSearchParams({ q: `${query} trailer preview` });
+          if (excludedKeys.size) params.set('exclude', [...excludedKeys].join(','));
+          const matches = await getJSON(`${API_BASE}/youtube/episode-trailer?${params}`);
+          video = findVideo(matches.results || [], excludedKeys);
+          if (video) sourceLabel = 'YouTube episode video';
+        } catch (searchError) {
+          youtubeSearchConfigured = !searchError.message.includes('not configured');
+          console.info('Automatic YouTube episode search is unavailable:', searchError.message);
+        }
       }
-      finally { trailer.disabled = false; trailer.textContent = 'Play episode trailer'; }
+      if (video) {
+        usedEpisodeVideoKeys.add(video.key);
+        episodeVideoCache.set(episodeKey, { video, sourceLabel });
+        showTrailer(episodeTitle, video, query, sourceLabel);
+      } else {
+        const message = youtubeSearchConfigured
+          ? 'CineVault could not match a separate video to this episode. Search YouTube for this episode.'
+          : 'Automatic episode-video search is not configured yet. Search YouTube for this episode.';
+        showTrailer(episodeTitle, null, query, 'Episode-specific video unavailable', message);
+      }
+      trailer.disabled = false; trailer.textContent = 'Play episode trailer';
     });
     body.append(title, summary, trailer); card.append(body); list.append(card);
   }

@@ -15,6 +15,8 @@ Use **Run and Debug** and select **CineVault: Start and open in browser**, then 
 
 Movie feeds and search require `TMDB_API_KEY`. Copy `.env.example` to `.env`, add the key, then restart CineVault. Netlify deployments need the same value in site environment variables.
 
+Episode pages first use videos attached to the exact episode in TMDB. For an automatic YouTube search when TMDB has none, enable **YouTube Data API v3** in a Google Cloud project, create an API key, and set `YOUTUBE_API_KEY` in `.env` or the hosting provider's server environment variables. Keep this key server-side; do not add it to browser JavaScript or commit a real key. YouTube search results are best matches and may still be clips or previews rather than an official trailer. If no distinct episode video is found, CineVault links to a YouTube search for that episode instead of reusing the same series trailer.
+
 ## Optional accounts and email updates
 
 Accounts use Supabase Auth. Create a Supabase project, set its Site URL and allowed redirect URL to your CineVault site, and put its project URL, publishable key (or legacy anon key), and secret key (or legacy service-role key) in `.env` (or Netlify environment variables). Set the Site URL to the local origin for local testing. Enable Supabase email confirmation and configure SMTP so verification messages reach users. Set `ADMIN_EMAIL` to the owner's email; only a confirmed account matching that server-side value receives the admin role. The owner dashboard reports account and digest opt-in totals. Roles cannot be granted from the sign-up form.

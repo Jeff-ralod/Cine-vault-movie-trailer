@@ -9,6 +9,7 @@ try { fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEa
 
 const PORT = Number(process.env.PORT || 3000);
 const KEY = process.env.TMDB_API_KEY;
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -18,6 +19,7 @@ const ROOT = path.join(__dirname, 'public');
 const TVMAZE_BASE = 'https://api.tvmaze.com';
 const HERO_CACHE_MS = 15 * 60 * 1000;
 let heroCache = { expires: 0, results: null };
+const youtubeEpisodeCache = new Map();
 const comingSoonFrom = new Date().toISOString().slice(0, 10);
 const comingSoonUntilDate = new Date();
 comingSoonUntilDate.setMonth(comingSoonUntilDate.getMonth() + 12);
@@ -299,6 +301,35 @@ async function tmdbTitleDetails(title, mediaType = 'movie') {
   }
   return null;
 }
+async function youtubeEpisodeVideos(query) {
+  const cacheKey = query.toLocaleLowerCase().trim();
+  const cached = youtubeEpisodeCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.results;
+  const params = new URLSearchParams({
+    key: YOUTUBE_API_KEY,
+    part: 'snippet',
+    type: 'video',
+    videoEmbeddable: 'true',
+    safeSearch: 'strict',
+    relevanceLanguage: 'en',
+    regionCode: 'KE',
+    maxResults: '12',
+    q: query,
+  });
+  const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`, { signal: AbortSignal.timeout(9000) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || `YouTube search returned ${response.status}`);
+  const results = (data.items || []).flatMap((item) => {
+    const videoId = item.id?.videoId;
+    if (!videoId) return [];
+    const name = item.snippet?.title || 'YouTube episode video';
+    const type = /trailer/i.test(name) ? 'Trailer' : /teaser/i.test(name) ? 'Teaser' : /preview/i.test(name) ? 'Preview' : 'Clip';
+    return [{ site: 'YouTube', key: videoId, name, type, official: false }];
+  });
+  if (youtubeEpisodeCache.size > 500) youtubeEpisodeCache.delete(youtubeEpisodeCache.keys().next().value);
+  youtubeEpisodeCache.set(cacheKey, { results, expires: Date.now() + 6 * 60 * 60 * 1000 });
+  return results;
+}
 async function tvmaze(endpoint) {
   const response = await fetch(`${TVMAZE_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`, { headers: { 'User-Agent': 'CineVault/1.0 (series discovery)' }, signal: AbortSignal.timeout(7000) });
   if (!response.ok) throw new Error(`TVmaze returned ${response.status}`);
@@ -398,6 +429,19 @@ const server = http.createServer(async (req, res) => {
         } catch (err) { console.warn('TVmaze episode guide unavailable; using built-in guide:', err.message); }
         if ([114779, 50415].includes(Number(id)) && lionessSeasons[Number(season)]) return send(res, 200, { id: Number(season), season_number: Number(season), name: `Season ${season}`, episodes: lionessSeasons[Number(season)].map((name, i) => ({ episode_number: i + 1, name, overview: '', still_path: null })) });
         return send(res, 200, { season_number: Number(season), episodes: [] });
+      }
+      if (url.pathname === '/api/youtube/episode-trailer') {
+        if (!YOUTUBE_API_KEY) return send(res, 503, { error: 'Automatic YouTube episode search is not configured yet.' });
+        const query = (url.searchParams.get('q') || '').trim().slice(0, 200);
+        if (!query) return send(res, 400, { error: 'An episode search query is required.' });
+        const excluded = new Set((url.searchParams.get('exclude') || '').split(',').filter(Boolean).slice(0, 20));
+        try {
+          const results = await youtubeEpisodeVideos(query);
+          return send(res, 200, { results: results.filter((video) => !excluded.has(video.key)), source: 'youtube-search' });
+        } catch (err) {
+          console.warn('YouTube episode trailer search failed:', err.message);
+          return send(res, 502, { error: 'YouTube could not find an episode video right now.' });
+        }
       }
       const episodeVideosRoute = url.pathname.match(/^\/api\/tv\/(\d+)\/season\/(\d+)\/episode\/(\d+)\/videos$/);
       if (episodeVideosRoute) {
