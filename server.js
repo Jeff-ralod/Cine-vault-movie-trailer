@@ -251,14 +251,14 @@ async function handleAccountRoute(req, res, url) {
       const result = await supabaseRequest(`/auth/v1/signup?redirect_to=${redirect}`, { method: 'POST', body: { email, password, data: { weekly_movie_digest: body.weekly_movie_digest === true } } });
       const headers = result.access_token && result.refresh_token ? cookieHeaders(req, result) : {};
       const user = result.user ? publicAccount(result.user) : null;
-      return send(res, 200, { ok: true, authenticated: Boolean(result.access_token), user: result.access_token ? user : null, message: result.access_token ? 'Your CineVault account is ready.' : 'Your sign-up was accepted, but CineVault has not received a confirmed session. Check Inbox and Spam/Junk; if no email arrived, the Supabase email delivery settings need attention.' }, 'application/json; charset=utf-8', headers);
+      return send(res, 200, { ok: true, authenticated: Boolean(result.access_token), user: result.access_token ? user : null, message: result.access_token ? 'Your CineVault account is ready.' : 'Your account request was received. Check your inbox and Spam/Junk for a verification email. If it does not arrive, you can request another.' }, 'application/json; charset=utf-8', headers);
     }
     if (route === 'resend-confirmation' && method === 'POST') {
       const body = await readJsonBody(req);
       const email = String(body.email || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter the email address you used to create the account.' });
       await supabaseRequest('/auth/v1/resend', { method: 'POST', body: { type: 'signup', email } });
-      return send(res, 200, { ok: true, message: 'A confirmation resend was requested. Check your inbox and Spam/Junk. Delivery still depends on Supabase email being configured for this address.' });
+      return send(res, 200, { ok: true, message: 'If a verification email can be sent, it should arrive shortly. Check your inbox and Spam/Junk.' });
     }
     if (route === 'login' && method === 'POST') {
       const body = await readJsonBody(req);
@@ -295,9 +295,9 @@ async function handleAccountRoute(req, res, url) {
   } catch (error) {
     const status = [400, 401, 403, 422, 429].includes(error.status) ? error.status : 502;
     const message = error.code === 'email_address_not_authorized'
-      ? 'Supabase email is still in test mode and can only send to project team addresses. Configure custom SMTP to let public members verify their accounts.'
+      ? 'We could not send a verification email to that address. Please contact CineVault support.'
       : error.code === 'over_email_send_rate_limit'
-        ? 'Supabase has reached its email limit. Try again later or configure custom SMTP for member verification emails.'
+        ? 'Too many verification email requests. Please wait a while before trying again.'
         : error.message || 'Account request failed. Please try again.';
     return send(res, status, { error: message });
   }
