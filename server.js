@@ -218,7 +218,7 @@ async function handleAccountRoute(req, res, url) {
   }
   if (accountSetupMissing()) return send(res, 503, { error: 'Sign-in is temporarily unavailable. Please try again later.' });
   const origin = req.headers.origin;
-  if (origin && ['signup', 'login', 'logout', 'preferences', 'session'].includes(route)) {
+  if (origin && ['signup', 'login', 'logout', 'preferences', 'session', 'resend-confirmation'].includes(route)) {
     try {
       const allowedOrigins = new Set([accountRequestOrigin(req)]);
       if (SITE_URL) allowedOrigins.add(new URL(SITE_URL).origin);
@@ -251,14 +251,21 @@ async function handleAccountRoute(req, res, url) {
       const result = await supabaseRequest(`/auth/v1/signup?redirect_to=${redirect}`, { method: 'POST', body: { email, password, data: { weekly_movie_digest: body.weekly_movie_digest === true } } });
       const headers = result.access_token && result.refresh_token ? cookieHeaders(req, result) : {};
       const user = result.user ? publicAccount(result.user) : null;
-      return send(res, 200, { ok: true, authenticated: Boolean(result.access_token), user: result.access_token ? user : null, message: result.access_token ? 'Your CineVault account is ready.' : 'Check your inbox to confirm your email, then sign in.' }, 'application/json; charset=utf-8', headers);
+      return send(res, 200, { ok: true, authenticated: Boolean(result.access_token), user: result.access_token ? user : null, message: result.access_token ? 'Your CineVault account is ready.' : 'Your sign-up was accepted, but CineVault has not received a confirmed session. Check Inbox and Spam/Junk; if no email arrived, the Supabase email delivery settings need attention.' }, 'application/json; charset=utf-8', headers);
+    }
+    if (route === 'resend-confirmation' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter the email address you used to create the account.' });
+      await supabaseRequest('/auth/v1/resend', { method: 'POST', body: { type: 'signup', email } });
+      return send(res, 200, { ok: true, message: 'A confirmation resend was requested. Check your inbox and Spam/Junk. Delivery still depends on Supabase email being configured for this address.' });
     }
     if (route === 'login' && method === 'POST') {
       const body = await readJsonBody(req);
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
       const session = await supabaseRequest('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
-      return send(res, 200, { ok: true, user: publicAccount(session.user) }, 'application/json; charset=utf-8', cookieHeaders(req, session));
+      return send(res, 200, { ok: true, authenticated: true, user: publicAccount(session.user), message: 'You are signed in to CineVault.' }, 'application/json; charset=utf-8', cookieHeaders(req, session));
     }
     if (route === 'session' && method === 'POST') {
       const body = await readJsonBody(req);

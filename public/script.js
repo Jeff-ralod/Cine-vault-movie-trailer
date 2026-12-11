@@ -333,6 +333,7 @@ const accountStatus = document.getElementById('account-status');
 const accountSignedIn = document.getElementById('account-signed-in');
 let accountMode = 'login';
 let signedInUser = null;
+let pendingSignupEmail = '';
 function accountMessage(message, isError = false) {
   accountStatus.textContent = message;
   accountStatus.classList.toggle('error', isError);
@@ -345,6 +346,7 @@ function setAccountMode(mode) {
   document.getElementById('account-password').autocomplete = signup ? 'new-password' : 'current-password';
   document.getElementById('signup-digest-field').hidden = !signup;
   document.getElementById('signup-email-note').hidden = !signup;
+  document.getElementById('account-resend-confirmation').hidden = !signup || !pendingSignupEmail;
   document.getElementById('account-mode-toggle').textContent = signup ? 'Already have an account? Sign in' : 'New here? Create an account';
 }
 async function accountRequest(route, options = {}) {
@@ -383,12 +385,32 @@ document.getElementById('account-mode-toggle').addEventListener('click', () => {
 accountForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = document.getElementById('account-submit'); button.disabled = true;
-  accountMessage(accountMode === 'signup' ? 'Creating your account…' : 'Signing in…');
+  const submittingSignup = accountMode === 'signup';
+  const submittedEmail = document.getElementById('account-email').value.trim().toLowerCase();
+  accountMessage(submittingSignup ? 'Creating your account…' : 'Signing in…');
   try {
-    const data = await accountRequest(accountMode, { method: 'POST', body: JSON.stringify({ email: document.getElementById('account-email').value, password: document.getElementById('account-password').value, weekly_movie_digest: document.getElementById('signup-digest').checked }) });
+    const data = await accountRequest(accountMode, { method: 'POST', body: JSON.stringify({ email: submittedEmail, password: document.getElementById('account-password').value, weekly_movie_digest: document.getElementById('signup-digest').checked }) });
     if (data.authenticated && data.user) showAccountView(data.user);
     accountMessage(data.message || 'Done.');
-    if (!data.authenticated) accountForm.reset();
+    if (submittingSignup && !data.authenticated) {
+      pendingSignupEmail = submittedEmail;
+      document.getElementById('account-password').value = '';
+      document.getElementById('account-resend-confirmation').hidden = false;
+    } else if (data.authenticated) {
+      pendingSignupEmail = '';
+      document.getElementById('account-resend-confirmation').hidden = true;
+    }
+  } catch (error) { accountMessage(error.message, true); }
+  finally { button.disabled = false; }
+});
+document.getElementById('account-resend-confirmation').addEventListener('click', async () => {
+  const button = document.getElementById('account-resend-confirmation');
+  const email = (document.getElementById('account-email').value || pendingSignupEmail).trim().toLowerCase();
+  button.disabled = true;
+  accountMessage('Requesting a new confirmation email…');
+  try {
+    const data = await accountRequest('resend-confirmation', { method: 'POST', body: JSON.stringify({ email }) });
+    accountMessage(data.message || 'Confirmation resend requested.');
   } catch (error) { accountMessage(error.message, true); }
   finally { button.disabled = false; }
 });
