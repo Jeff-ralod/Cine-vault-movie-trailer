@@ -389,7 +389,7 @@ async function handleAccountRoute(req, res, url) {
     const message = error.code === 'email_address_not_authorized'
       ? 'We could not send a verification email to that address. Please contact CineVault support.'
       : error.code === 'over_email_send_rate_limit'
-        ? 'Too many verification email requests. Please wait a while before trying again.'
+        ? 'CineVault cannot send more verification emails right now. This affects sign-ups across the site. Please try again later.'
         : error.code === 'email_not_confirmed'
           ? 'This email has not been verified yet. Open the latest verification email or request a new one.'
         : error.message || 'Account request failed. Please try again.';
