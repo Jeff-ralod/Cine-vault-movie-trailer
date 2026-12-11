@@ -247,7 +247,9 @@ async function handleAccountRoute(req, res, url) {
       const password = String(body.password || '');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter a valid email address.' });
       if (password.length < 8 || password.length > 128) return send(res, 400, { error: 'Use a password between 8 and 128 characters.' });
-      const redirect = encodeURIComponent(`${accountRequestOrigin(req)}/index.html?account-confirmed=1`);
+      // Do not include a success flag here: Supabase also redirects here when
+      // a confirmation token is invalid, expired, or already consumed.
+      const redirect = encodeURIComponent(`${accountRequestOrigin(req)}/index.html`);
       const result = await supabaseRequest(`/auth/v1/signup?redirect_to=${redirect}`, { method: 'POST', body: { email, password, data: { weekly_movie_digest: body.weekly_movie_digest === true } } });
       const headers = result.access_token && result.refresh_token ? cookieHeaders(req, result) : {};
       const user = result.user ? publicAccount(result.user) : null;
@@ -298,6 +300,8 @@ async function handleAccountRoute(req, res, url) {
       ? 'We could not send a verification email to that address. Please contact CineVault support.'
       : error.code === 'over_email_send_rate_limit'
         ? 'Too many verification email requests. Please wait a while before trying again.'
+        : error.code === 'email_not_confirmed'
+          ? 'This email has not been verified yet. Open the latest verification email or request a new one.'
         : error.message || 'Account request failed. Please try again.';
     return send(res, status, { error: message });
   }

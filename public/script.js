@@ -346,7 +346,7 @@ function setAccountMode(mode) {
   document.getElementById('account-password').autocomplete = signup ? 'new-password' : 'current-password';
   document.getElementById('signup-digest-field').hidden = !signup;
   document.getElementById('signup-email-note').hidden = !signup;
-  document.getElementById('account-resend-confirmation').hidden = !signup || !pendingSignupEmail;
+  document.getElementById('account-resend-confirmation').hidden = !pendingSignupEmail;
   document.getElementById('account-mode-toggle').textContent = signup ? 'Already have an account? Sign in' : 'New here? Create an account';
 }
 async function accountRequest(route, options = {}) {
@@ -400,7 +400,13 @@ accountForm.addEventListener('submit', async (event) => {
       pendingSignupEmail = '';
       document.getElementById('account-resend-confirmation').hidden = true;
     }
-  } catch (error) { accountMessage(error.message, true); }
+  } catch (error) {
+    accountMessage(error.message, true);
+    if (!submittingSignup && error.message.toLowerCase().includes('not been verified')) {
+      pendingSignupEmail = submittedEmail;
+      document.getElementById('account-resend-confirmation').hidden = false;
+    }
+  }
   finally { button.disabled = false; }
 });
 document.getElementById('account-resend-confirmation').addEventListener('click', async () => {
@@ -442,9 +448,20 @@ if (accountHash.has('access_token') && accountHash.has('refresh_token')) {
       accountBackdrop.hidden = false; showAccountView(data.user); accountMessage('Your email is confirmed and you are signed in.');
     } catch (error) { history.replaceState(null, '', `${location.pathname}${location.search}`); accountBackdrop.hidden = false; accountMessage(error.message, true); }
   })();
-} else if (new URLSearchParams(location.search).has('account-confirmed')) {
-  accountBackdrop.hidden = false; accountMessage('Email confirmed. Sign in to your account.');
-  history.replaceState(null, '', `${location.pathname}${location.hash}`);
+} else {
+  const confirmationParams = new URLSearchParams(`${location.search.replace(/^\?/, '')}&${location.hash.replace(/^#/, '')}`);
+  const confirmationError = confirmationParams.get('error_description') || confirmationParams.get('error');
+  if (confirmationError) {
+    accountBackdrop.hidden = false;
+    accountMessage('That verification link could not be used. Request a new verification email and open the latest link.', true);
+    history.replaceState(null, '', `${location.pathname}`);
+  } else if (new URLSearchParams(location.search).has('account-confirmed')) {
+    // Compatibility with old confirmation emails: never claim success based
+    // only on the redirect URL. Supabase must return a valid session above.
+    accountBackdrop.hidden = false;
+    accountMessage('Please sign in to continue. If verification is still needed, request a new email.');
+    history.replaceState(null, '', `${location.pathname}`);
+  }
 }
 
 const backdrop = document.getElementById('modal-backdrop');
