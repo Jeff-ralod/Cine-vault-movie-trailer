@@ -340,9 +340,9 @@ function renderAccountShortcut(user, profile = {}) {
   if (!button) return;
   if (!user) {
     button.classList.remove('has-profile');
-    button.textContent = 'Sign in';
-    button.setAttribute('aria-label', 'Sign in');
-    button.title = 'Sign in';
+    button.innerHTML = '<i class="fa-regular fa-user" aria-hidden="true"></i><span>Account</span>';
+    button.setAttribute('aria-label', 'Open your account or sign in');
+    button.title = 'Open your account or sign in';
     return;
   }
   const displayName = profile.display_name || user.email?.split('@')[0] || 'Member';
