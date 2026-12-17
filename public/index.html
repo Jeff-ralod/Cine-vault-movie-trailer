@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <meta
         name="description"
@@ -10,10 +12,15 @@
     >
 
     <link rel="icon" type="image/svg+xml" href="/images/cinevault-favicon.svg">
+    <link rel="apple-touch-icon" href="/images/app-icon-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#09090d">
+    <script src="/app-runtime.js"></script>
 
     <title>CineVault | Discover Your Next Movie</title>
 
     <link rel="stylesheet" href="/style.css?v=cinevault-profile-v3">
+    <link rel="stylesheet" href="/app.css?v=7">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 
@@ -202,6 +209,15 @@
                 <!-- JS fills this with real movies from TMDB -->
             </div>
 
+        </section>
+
+        <section class="movie-section cv-watchlist-section" id="watchlist">
+            <div class="section-heading">
+                <div><p class="section-label">YOUR PERSONAL COLLECTION</p><h2>My List</h2></div>
+                <a class="view-all-button" href="/profile.html">Sync across devices ↗</a>
+            </div>
+            <div class="movie-grid" id="watchlist-grid" hidden></div>
+            <div class="cv-watchlist-empty" id="watchlist-empty"><span aria-hidden="true">✦</span><p>Your list is ready for its first favorite.</p><small>Tap the heart on a movie or series to save it here.</small></div>
         </section>
 
         <div id="collection-shelves" aria-live="polite"></div>
@@ -439,6 +455,7 @@
     </footer>
 
     <script src="/script.js?v=cinevault-profile-v2"></script>
+    <script src="/app.js?v=7" defer></script>
 
 </body>
 </html>

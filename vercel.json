@@ -12,9 +12,13 @@
     { "source": "/profile.html", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
     { "source": "/title.html", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
     { "source": "/style.css", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
+    { "source": "/app.css", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
     { "source": "/script.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
     { "source": "/profile.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
-    { "source": "/title.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] }
+    { "source": "/title.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
+    { "source": "/app.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }] },
+    { "source": "/service-worker.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/manifest.webmanifest", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ],
   "functions": {
     "api/router.js": {

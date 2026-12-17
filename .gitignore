@@ -1,4 +1,12 @@
 .env
 node_modules/
+www/
+icons/
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+ios/Pods/
+ios/App/DerivedData/
 .netlify/
 npm-debug.log*

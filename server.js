@@ -457,7 +457,7 @@ function normalizeTVmaze(show) {
   return { id: show.id, name: show.name, title: show.name, media_type: 'tv', first_air_date: show.premiered || '', vote_average: show.rating?.average || 0, poster_path: show.image?.medium || show.image?.original || null, backdrop_path: null, genre_ids: [], genres: (show.genres || []).map((name) => ({ id: name, name })), overview: cleanSummary(show.summary || ''), number_of_seasons: seasons.length, seasons: seasons.map((season) => ({ id: season.id, name: season.name || `Season ${season.number}`, season_number: season.number, episode_count: season.episodeOrder || 0 })), videos: { results: [] }, watch_providers: {}, official_url: show.officialSite || null, provider_name: show.webChannel?.name || show.network?.name || null, external_url: show.url };
 }
 const fallback = (results) => ({ page: 1, results, total_pages: 1, total_results: results.length, source: 'curated' });
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);

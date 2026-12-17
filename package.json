@@ -4,9 +4,22 @@
   "private": true,
   "description": "A movie discovery site with rotating movie art, trailers, search, and a personal watchlist.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build:mobile": "node scripts/prepare-mobile.js",
+    "sync:mobile": "npm run build:mobile && cap sync",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "typescript": "^5.9.3"
   }
 }

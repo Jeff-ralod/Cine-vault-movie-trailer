@@ -1,4 +1,4 @@
-const PROFILE_API = '/api/account';
+const PROFILE_API = `${window.CV_API_BASE || '/api'}/account`;
 const PROFILE_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
 const profileRoot = document.getElementById('member-profile');
 let profileState = { profile: { display_name: '', avatar_url: '' }, favorites: [], user: null };

@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = window.CV_API_BASE || '/api';
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/';
 const params = new URLSearchParams(location.search);
 const mediaType = params.get('type') === 'tv' ? 'tv' : 'movie';
@@ -15,9 +15,9 @@ const episodeVideoCache = new Map();
 (async function loadTitleProfileShortcut() {
   const button = document.getElementById('title-profile-button');
   try {
-    const session = await getJSON('/api/account/me');
+    const session = await getJSON(`${API_BASE}/account/me`);
     if (!session.user) return;
-    const data = await getJSON('/api/account/profile');
+    const data = await getJSON(`${API_BASE}/account/profile`);
     const name = data.profile?.display_name || session.user.email?.split('@')[0] || 'Member';
     const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
     button.href = '/profile.html';

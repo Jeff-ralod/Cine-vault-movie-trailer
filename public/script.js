@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = window.CV_API_BASE || '/api';
 const IMG_BASE = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
 const GENRE_ICONS = { Action: '⚔', Adventure: '🗺', Animation: '🎨', Comedy: '😂', Crime: '🕵', Documentary: '🎥', Drama: '🎭', Family: '👨‍👩‍👧', Fantasy: '🐉', History: '📜', Horror: '👻', Music: '🎵', Mystery: '🔍', Romance: '❤️', 'Science Fiction': '🚀', Thriller: '🔪', War: '⚔️', Western: '🤠' };
