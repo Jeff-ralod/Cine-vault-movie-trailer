@@ -1,10 +1,18 @@
 /* One shared, polished app layer for the desktop site, installed PWA, and native shell. */
 :root {
   color-scheme: dark;
-  --primary: #ff526d;
-  --primary-hover: #ff7187;
-  --border: rgba(255,255,255,.09);
+  --background: #030305;
+  --background-soft: #09090d;
+  --card: #0e0e13;
+  --card-hover: #17171e;
+  --white: #f7f7fb;
+  --text: #e9e9ef;
+  --muted: #92929e;
+  --primary: #ff4968;
+  --primary-hover: #ff6b83;
+  --border: rgba(255,255,255,.075);
 }
+:root[data-theme="dark"] { color-scheme: dark; --background: #030305; --background-soft: #09090d; --card: #0e0e13; --card-hover: #17171e; --white: #f7f7fb; --text: #e9e9ef; --muted: #92929e; --primary: #ff4968; --primary-hover: #ff6b83; --border: rgba(255,255,255,.075); }
 :root[data-theme="light"] {
   color-scheme: light;
   --background: #f5f4f7;
@@ -134,3 +142,58 @@ body.cv-dialog-open { overflow: hidden; }
 }
 @media (max-width:400px) { .cv-dock-item { min-width: 48px; padding-inline: 6px; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Refined mobile app shell: one clean search row and a true cinema-black canvas. */
+html,body { background: var(--background); }
+body { color: var(--text); }
+::selection { background: rgba(255,73,104,.32); color: #fff; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.cv-app-dock { border-color: rgba(255,255,255,.1); background: rgba(6,6,9,.96); box-shadow: 0 16px 50px rgba(0,0,0,.64),inset 0 1px 0 rgba(255,255,255,.055); }
+.cv-dock-item { color: #9696a2; }
+.cv-dock-item.current { color: #fff; background: linear-gradient(145deg,rgba(255,73,104,.24),rgba(255,73,104,.1)); box-shadow: inset 0 0 0 1px rgba(255,73,104,.16); }
+.movie-poster { border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 26px rgba(0,0,0,.24); }
+.movie-card:hover .movie-poster { border-color: rgba(255,73,104,.42); }
+.movie-info h3 { color: #f1f1f5; }
+:root[data-theme="light"] .movie-info h3 { color: var(--white); }
+:root[data-theme="light"] .movie-meta,:root[data-theme="light"] .movie-rating { color: var(--muted); }
+.section-heading { gap: 12px; }
+.section-heading h2 { letter-spacing: -.35px; }
+
+@media (max-width:760px) {
+  .site-header { background: rgba(3,3,5,.97); border-bottom-color: rgba(255,255,255,.065); box-shadow: 0 8px 28px rgba(0,0,0,.24); }
+  .navbar { width: calc(100vw - 28px); max-width: calc(100vw - 28px); min-width: 0; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 12px 0 13px; }
+  .navbar > .logo { grid-column: 1; grid-row: 1; min-height: 40px; }
+  .nav-actions { grid-column: 1; grid-row: 2; display: flex; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; grid-template-areas: none; align-items: stretch; gap: 6px; }
+  .nav-actions > .search-type,.nav-actions > .search-input,.nav-actions > .search-button,.nav-actions > .account-open-button { grid-area: auto; min-width: 0; height: 44px; min-height: 44px; }
+  .nav-actions > .search-type { display: block; flex: 0 0 68px; padding: 0 7px; border-color: rgba(255,255,255,.09); border-radius: 13px; background: #101015; color: #d9d9e1; font-size: 11px; }
+  .nav-actions > .search-input,.nav-actions > .search-input.open { display: block; flex: 1 1 0; width: 0; max-width: 100%; opacity: 1; padding: 0 11px; border: 1px solid rgba(255,255,255,.09); border-radius: 13px; background: #0b0b10; color: #f5f5f8; font-size: 12px; }
+  .nav-actions > .search-input::placeholder { color: #757581; }
+  .nav-actions > .search-button { flex: 0 0 62px; padding-inline: 6px; border: 1px solid rgba(255,73,104,.3); border-radius: 13px; background: rgba(255,73,104,.12); color: #ff8296; font-size: 11px; font-weight: 750; }
+  .nav-actions > .account-open-button { flex: 0 0 40px; border-color: rgba(255,255,255,.1); border-radius: 13px; background: #101015; }
+  .cv-install-launcher { top: max(12px,calc(env(safe-area-inset-top) + 7px)); right: 12px; left: auto; width: 136px; max-width: calc(100vw - 24px); min-height: 40px; padding-inline: 10px; border-color: rgba(255,103,128,.38); border-radius: 13px; background: rgba(24,10,15,.96); color: #ff8296; font-size: 11px; box-shadow: 0 8px 24px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06); }
+  .cv-install-launcher svg { width: 15px; height: 15px; }
+  .hero { min-height: min(68svh,600px); border-radius: 0 0 22px 22px; box-shadow: inset 0 -50px 60px -55px #030305; }
+  .hero-content { padding-top: clamp(118px,25svh,220px); padding-bottom: 25px; }
+  .hero-title { text-wrap: balance; }
+  .hero-description { color: rgba(245,245,249,.76); }
+  .movie-section,.genres-section,.features-section { width: calc(100% - 32px); }
+  .movie-section { padding-top: 25px; }
+  .section-heading { margin-bottom: 13px; }
+  .section-heading h2 { font-size: 18px; }
+  #series-grid,#popular-grid,#genre-results-grid,#watchlist-grid,#most-trending-grid { gap: 14px 11px; }
+  .movie-card,.movie-poster { border-radius: 13px; }
+  .movie-info { padding: 9px 2px 11px; }
+  .movie-info h3 { font-size: 12px; line-height: 1.35; }
+  .movie-meta,.movie-rating { color: #9999a5; }
+  .cv-app-dock { width: min(420px,calc(100vw - 24px)); min-height: 64px; bottom: max(9px,env(safe-area-inset-bottom)); border-radius: 21px; }
+  .cv-dock-item { min-width: 54px; min-height: 49px; border-radius: 15px; }
+  .cv-settings { border-color: var(--border); background: var(--background-soft); }
+}
+@media (max-width:380px) {
+  .nav-actions { gap: 5px; }
+  .nav-actions > .search-type { flex-basis: 62px; }
+  .nav-actions > .search-button { flex-basis: 56px; }
+  .nav-actions > .account-open-button { flex-basis: 38px; }
+  .cv-install-launcher { min-height: 38px; gap: 7px; padding-inline: 10px; font-size: 10px; }
+  .cv-install-launcher svg { width: 14px; height: 14px; }
+}
