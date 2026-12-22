@@ -26,10 +26,27 @@
   dialog.innerHTML = `<section class="cv-settings" role="dialog" aria-modal="true" aria-labelledby="cv-settings-title"><button class="cv-settings-close" type="button" aria-label="Close settings">×</button><p class="cv-settings-kicker">MAKE IT YOURS</p><h2 id="cv-settings-title">Your CineVault</h2><p class="cv-settings-intro">A few little things to make movie night feel like yours.</p><fieldset class="cv-theme-picker"><legend>Appearance</legend><p>Choose a look, or follow your device.</p><div class="cv-theme-options"><button type="button" data-theme-option="dark"><span aria-hidden="true">☾</span> Dark</button><button type="button" data-theme-option="light"><span aria-hidden="true">☼</span> Light</button><button type="button" data-theme-option="system"><span aria-hidden="true">◐</span> Device</button></div></fieldset><div class="cv-settings-row"><div><strong>Tap feedback</strong><span>Gentle vibration on devices that support it.</span></div><button class="cv-toggle" id="cv-haptics-toggle" type="button" role="switch" aria-checked="false">Off</button></div><div class="cv-settings-row"><div><strong>Install CineVault</strong><span>Add CineVault to your home screen for a full-screen app experience.</span></div><button class="cv-install-action" type="button">Install</button></div><div class="cv-settings-row"><div><strong>Your account</strong><span>Sign in to sync your saved titles across devices.</span></div><a href="/profile.html">Open profile</a></div><p class="cv-settings-note">Your appearance choice is saved on this device and works on the site and installed app.</p></section>`;
   document.body.append(dialog);
 
+  const installGuide = document.createElement('div');
+  installGuide.className = 'cv-install-guide-backdrop';
+  installGuide.hidden = true;
+  installGuide.innerHTML = `<section class="cv-install-guide" role="dialog" aria-modal="true" aria-labelledby="cv-install-guide-title"><button class="cv-install-guide-close" type="button" aria-label="Close install guide">×</button><span class="cv-install-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg></span><p class="cv-settings-kicker">CINEVAULT FOR YOUR PHONE</p><h2 id="cv-install-guide-title">Install CineVault</h2><p class="cv-install-guide-copy">Chrome hasn’t made its one-tap install prompt available on this visit. You can still install CineVault from Chrome:</p><ol><li><span>1</span><div><strong>Open Chrome’s menu</strong><small>Tap the ⋮ at the top right of Chrome.</small></div></li><li><span>2</span><div><strong>Choose “Install app”</strong><small>If you see “Add to Home screen”, choose that.</small></div></li><li><span>3</span><div><strong>Confirm the install</strong><small>CineVault will be added to your phone’s apps.</small></div></li></ol><button type="button" class="cv-install-guide-done">Got it</button></section>`;
+  document.body.append(installGuide);
+  const isIOSBrowser = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (isIOSBrowser) {
+    installGuide.querySelector('.cv-install-guide-copy').textContent = 'Chrome on iPhone cannot install web apps. Open this same CineVault link in Safari, then use Safari’s Share menu to add it to your Home Screen.';
+    const steps = [['Open this link in Safari', 'Use Safari’s Share menu at the bottom of the screen.'], ['Choose “Add to Home Screen”', 'Scroll the Share sheet if this option is not visible.'], ['Tap “Add”', 'CineVault will appear with your other apps.']];
+    installGuide.querySelectorAll('li').forEach((item, index) => { item.querySelector('strong').textContent = steps[index][0]; item.querySelector('small').textContent = steps[index][1]; });
+  }
+
   const closeSettings = () => { dialog.hidden = true; document.body.classList.remove('cv-dialog-open'); };
   const openSettings = () => { dialog.hidden = false; document.body.classList.add('cv-dialog-open'); dialog.querySelector('.cv-settings-close').focus(); };
+  const closeInstallGuide = () => { installGuide.hidden = true; document.body.classList.remove('cv-dialog-open'); };
+  const openInstallGuide = () => { installGuide.hidden = false; document.body.classList.add('cv-dialog-open'); installGuide.querySelector('.cv-install-guide-done').focus(); };
   dialog.querySelector('.cv-settings-close').addEventListener('click', closeSettings);
   dialog.addEventListener('click', (event) => { if (event.target === dialog) closeSettings(); });
+  installGuide.querySelector('.cv-install-guide-close').addEventListener('click', closeInstallGuide);
+  installGuide.querySelector('.cv-install-guide-done').addEventListener('click', closeInstallGuide);
+  installGuide.addEventListener('click', (event) => { if (event.target === installGuide) closeInstallGuide(); });
   dialog.querySelectorAll('[data-theme-option]').forEach((button) => button.addEventListener('click', () => {
     themeMode = button.dataset.themeOption;
     try { localStorage.setItem(THEME_KEY, themeMode); } catch {}
@@ -48,27 +65,42 @@
   document.addEventListener('click', (event) => {
     if (hapticsEnabled && event.target.closest('button:not(#cv-haptics-toggle)')) navigator.vibrate?.(7);
   }, { capture: true });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !dialog.hidden) closeSettings(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!installGuide.hidden) closeInstallGuide();
+    else if (!dialog.hidden) closeSettings();
+  });
 
   let installPrompt;
   const installButton = dialog.querySelector('.cv-install-action');
-  const installHint = dialog.querySelector('.cv-settings-intro');
   const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone || Boolean(window.Capacitor?.isNativePlatform?.());
   let installLauncher;
   const requestInstall = async () => {
-    if (!installPrompt) {
-      openSettings();
-      installHint.textContent = 'In Chrome, open the ⋮ menu and choose Install app or Add to Home screen. On iPhone, open Share then Add to Home Screen.';
+    if (typeof navigator.install === 'function') {
+      try {
+        await navigator.install();
+        installButton.textContent = 'Installed';
+        installButton.disabled = true;
+        installLauncher?.remove();
+      } catch (error) {
+        if (error?.name === 'AbortError') announce('Installation was cancelled. Tap Download App to try again.');
+        else openInstallGuide();
+      }
       return;
     }
+    if (!installPrompt) { openInstallGuide(); return; }
     const prompt = installPrompt;
     installPrompt = null;
-    await prompt.prompt();
-    const choice = await prompt.userChoice;
-    if (choice?.outcome === 'accepted') {
-      installButton.textContent = 'Installed';
-      installButton.disabled = true;
-      installLauncher?.remove();
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        installButton.textContent = 'Installed';
+        installButton.disabled = true;
+        installLauncher?.remove();
+      } else announce('Installation was cancelled. Tap Download App to try again.');
+    } catch {
+      openInstallGuide();
     }
   };
   if (isStandalone) {
@@ -144,7 +176,7 @@
         location.reload();
       }
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
+    navigator.serviceWorker.register('/service-worker.js').catch(() => {});
   }
   const feedback = document.createElement('div');
   feedback.className = 'cv-toast';
