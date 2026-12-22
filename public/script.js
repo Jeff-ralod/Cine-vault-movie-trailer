@@ -526,6 +526,8 @@ const backdrop = document.getElementById('modal-backdrop');
 const modalVideo = document.getElementById('modal-video');
 const trailerModal = backdrop.querySelector('.modal');
 const modalWatchlistButton = document.getElementById('modal-watchlist-button');
+const modalPlayButton = document.getElementById('modal-play-button');
+const modalTrailerButton = document.getElementById('modal-trailer-button');
 // Trailer fallbacks for CineVault's built-in catalog. These are official trailer
 // uploads embedded with YouTube's player; they play in the detail modal.
 const curatedTrailerIds = {
@@ -642,7 +644,7 @@ function showWatchAvailability(watchProviders = {}, title = '') {
 async function openMovie(id) {
   const movie = await getJSON(`${API_BASE}/movie/${id}`);
   currentMovie = movie;
-  document.getElementById('modal-title').textContent = movie.title;
+  modalPlayButton.innerHTML = '<i class="fa-solid fa-play"></i> Play Movie';
   document.getElementById('episode-guide').hidden = true;
   document.getElementById('official-stream-link').hidden = true;
   document.getElementById('modal-overview').textContent = movie.overview || 'No description available.';
@@ -663,7 +665,7 @@ async function openSeries(id) {
   const show = await getJSON(`${API_BASE}/tv/${id}`);
   currentMovie = { ...show, title: show.name || show.title, media_type: 'tv' };
   const seasons = (show.seasons || []).filter((season) => Number(season.season_number) > 0);
-  document.getElementById('modal-title').textContent = currentMovie.title;
+  modalPlayButton.innerHTML = '<i class="fa-solid fa-play"></i> Play Episode';
   document.getElementById('modal-overview').textContent = show.overview || 'Series details are not available.';
   document.getElementById('modal-meta').textContent = [(show.first_air_date || '').slice(0, 4), show.number_of_seasons ? `${show.number_of_seasons} seasons` : '', (show.genres || []).map((genre) => genre.name).join(', ')].filter(Boolean).join(' • ');
   showWatchAvailability(show.watch_providers, currentMovie.title);
@@ -700,6 +702,37 @@ async function showSeason(id, seasonNumber) {
     if (!episodes.length) list.innerHTML = '<p class="results-state">Episode listings are available when live series data is enabled.</p>';
   } catch { list.innerHTML = '<p class="results-state">Episode guide could not load. Try again.</p>'; }
 }
+function playFullMovie() {
+  if (!currentMovie) return;
+  const id = currentMovie.id;
+  const isSeries = currentMovie.media_type === 'tv' || !!currentMovie.first_air_date || !!currentMovie.number_of_seasons;
+  const seasonSelect = document.getElementById('season-select');
+  const season = seasonSelect && seasonSelect.value ? seasonSelect.value : '1';
+  const url = isSeries
+    ? `https://vidsrc.to/embed/tv/${encodeURIComponent(id)}/${encodeURIComponent(season)}/1`
+    : `https://vidsrc.to/embed/movie/${encodeURIComponent(id)}`;
+  const player = document.createElement('iframe');
+  player.src = url;
+  player.title = `${currentMovie.title || currentMovie.name} full movie`;
+  player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  player.allowFullscreen = true;
+  player.referrerPolicy = 'strict-origin-when-cross-origin';
+  player.loading = 'eager';
+  const expandButton = document.createElement('button');
+  expandButton.className = 'video-expand-button';
+  expandButton.type = 'button';
+  expandButton.textContent = '⛶ Expand';
+  expandButton.setAttribute('aria-label', 'Expand player to full screen');
+  expandButton.setAttribute('aria-expanded', 'false');
+  modalVideo.replaceChildren(player, expandButton);
+}
+function replayTrailer() {
+  if (!currentMovie) return;
+  const videos = currentMovie.videos?.results || [];
+  showTrailer(currentMovie.title || currentMovie.name, videos);
+}
+modalPlayButton.addEventListener('click', playFullMovie);
+modalTrailerButton.addEventListener('click', replayTrailer);
 function closeModal() { setModalTrailerExpanded(false); backdrop.hidden = true; modalVideo.replaceChildren(); currentMovie = null; }
 document.getElementById('modal-close').addEventListener('click', closeModal);
 backdrop.addEventListener('click', (event) => { if (event.target === backdrop) closeModal(); });
