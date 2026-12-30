@@ -1,4 +1,4 @@
-const CACHE = 'cinevault-shell-v13';
+const CACHE = 'cinevault-shell-v14';
 const SHELL = ['/index.html', '/title.html', '/profile.html', '/style.css', '/app.css?v=12', '/script.js', '/title.js', '/profile.js', '/app.js?v=8', '/app-runtime.js', '/manifest.webmanifest', '/images/app-icon-192.png', '/images/app-icon-512.png'];
 
 self.addEventListener('install', (event) => {

@@ -79,6 +79,37 @@ document.getElementById('trailer-close').addEventListener('click', closeTrailer)
 trailerBackdrop.addEventListener('click', (event) => { if (event.target === trailerBackdrop) closeTrailer(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeTrailer(); });
 
+const streamBackdrop = document.getElementById('stream-backdrop');
+const streamFrame = document.getElementById('stream-frame');
+const streamTitle = document.getElementById('stream-title');
+const streamDialog = streamBackdrop.querySelector('.stream-dialog');
+const streamExpand = document.getElementById('stream-expand');
+function playStream() {
+  if (!titleId) return;
+  streamTitle.textContent = `${root.dataset.title} · ${mediaType === 'tv' ? 'Episode' : 'Full movie'}`;
+  streamFrame.replaceChildren();
+  const player = document.createElement('iframe');
+  player.src = mediaType === 'tv'
+    ? `https://vidsrc.to/embed/tv/${encodeURIComponent(titleId)}/1/1`
+    : `https://vidsrc.to/embed/movie/${encodeURIComponent(titleId)}`;
+  player.title = streamTitle.textContent;
+  player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  player.allowFullscreen = true;
+  player.referrerPolicy = 'strict-origin-when-cross-origin';
+  streamFrame.append(player);
+  streamBackdrop.hidden = false;
+}
+function setStreamExpanded(expanded) {
+  streamDialog.classList.toggle('trailer-expanded', expanded);
+  streamExpand.setAttribute('aria-expanded', String(expanded));
+  streamExpand.setAttribute('aria-label', expanded ? 'Fit player to the page' : 'Expand player to full screen');
+  streamExpand.textContent = expanded ? '⛶ Fit' : '⛶ Expand';
+}
+function closeStream() { setStreamExpanded(false); streamBackdrop.hidden = true; streamFrame.replaceChildren(); }
+streamExpand.addEventListener('click', () => setStreamExpanded(!streamDialog.classList.contains('trailer-expanded')));
+document.getElementById('stream-close').addEventListener('click', closeStream);
+streamBackdrop.addEventListener('click', (event) => { if (event.target === streamBackdrop) closeStream(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !streamBackdrop.hidden) closeStream(); });
 function renderCast(cast = []) {
   const section = document.createElement('section'); section.className = 'title-section';
   const heading = document.createElement('div'); heading.className = 'title-section-heading';
@@ -218,7 +249,9 @@ function renderTitle(data) {
   const actions = document.createElement('div'); actions.className = 'title-actions';
   const trailerButton = document.createElement('button'); trailerButton.type = 'button'; trailerButton.className = 'primary-button'; trailerButton.textContent = mediaType === 'tv' ? 'Play series trailer' : 'Play movie trailer';
   trailerButton.addEventListener('click', () => showTrailer(name, findVideo(data.videos?.results || [])));
-  actions.append(trailerButton);
+  const playButton = document.createElement('button'); playButton.type = 'button'; playButton.className = 'primary-button'; playButton.textContent = mediaType === 'tv' ? 'Play episode' : 'Play movie';
+  playButton.addEventListener('click', playStream);
+  actions.append(playButton, trailerButton);
   copy.append(tag, h, meta, overview, actions); banner.append(posterWrap, copy);
   root.replaceChildren(banner, renderCast(data.credits?.cast || []));
   if (mediaType === 'tv') renderEpisodes(data).then((section) => root.append(section));

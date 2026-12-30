@@ -44,7 +44,15 @@
       <div class="trailer-frame" id="trailer-frame"></div>
     </section>
   </div>
-  <script src="/title.js?v=cinevault-profile-v2" defer></script>
+  <div class="stream-backdrop" id="stream-backdrop" hidden>
+    <section class="trailer-dialog stream-dialog" role="dialog" aria-modal="true" aria-labelledby="stream-title">
+      <button type="button" class="trailer-expand-button" id="stream-expand" aria-label="Fit player to full screen" aria-expanded="false" title="Full screen">⛶ Expand</button>
+      <button type="button" class="modal-close" id="stream-close" aria-label="Close player">&times;</button>
+      <h2 id="stream-title">Streaming</h2>
+      <div class="trailer-frame stream-frame" id="stream-frame"></div>
+    </section>
+  </div>
+  <script src="/title.js?v=cinevault-stream-v2" defer></script>
   <script src="/app.js?v=8" defer></script>
 </body>
 </html>
