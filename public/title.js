@@ -249,9 +249,7 @@ function renderTitle(data) {
   const actions = document.createElement('div'); actions.className = 'title-actions';
   const trailerButton = document.createElement('button'); trailerButton.type = 'button'; trailerButton.className = 'primary-button'; trailerButton.textContent = mediaType === 'tv' ? 'Play series trailer' : 'Play movie trailer';
   trailerButton.addEventListener('click', () => showTrailer(name, findVideo(data.videos?.results || [])));
-  const playButton = document.createElement('button'); playButton.type = 'button'; playButton.className = 'primary-button'; playButton.textContent = mediaType === 'tv' ? 'Play episode' : 'Play movie';
-  playButton.addEventListener('click', playStream);
-  actions.append(playButton, trailerButton);
+  actions.append(trailerButton);
   copy.append(tag, h, meta, overview, actions); banner.append(posterWrap, copy);
   root.replaceChildren(banner, renderCast(data.credits?.cast || []));
   if (mediaType === 'tv') renderEpisodes(data).then((section) => root.append(section));
